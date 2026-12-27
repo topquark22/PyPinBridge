@@ -1,0 +1,182 @@
+# Migrating an RPi.GPIO application to PyPinBridge
+
+PyPinBridge lets an ordinary Python program use a remote Arduino's
+registered GPIO resources through the familiar RPi.GPIO interface.
+It works over USB serial on Raspberry Pi and other supported Python
+platforms; it never accesses the host's physical GPIO header.
+
+## Minimal application changes
+
+For an application using the supported subset of RPi.GPIO, change the
+import:
+
+```python
+# Before:
+import RPi.GPIO as GPIO
+
+# After:
+import pypinbridge.GPIO as GPIO
+```
+
+Provide a configuration file identifying the serial port, the expected
+Arduino sketch and the mapping from Pi channels to registered PinBridge
+resource names. The regular GPIO calls remain the same.
+
+The following complete example uses PinBridge's
+[Minimal sketch](https://github.com/topquark22/PinBridge/blob/main/examples/minimal/minimal.ino)
+on a Nano:
+
+```python
+import pypinbridge.GPIO as GPIO
+
+GPIO.configure(config="examples/minimal.toml", port="/dev/ttyUSB0")
+GPIO.setmode(GPIO.BCM)
+
+try:
+    GPIO.setup(17, GPIO.IN, pull_up_down=GPIO.PUD_UP)
+    GPIO.setup(18, GPIO.OUT)
+
+    # Sample the switch once and copy its logic level to the LED.
+    GPIO.output(18, GPIO.input(17))
+    GPIO.cleanup()
+finally:
+    GPIO.close()
+```
+
+The example is not a continuous loop. It reads the input once and writes
+that value to the LED. To mirror the switch continuously, repeat the
+input/output operation in the application's main loop.
+
+`GPIO.configure()` and `GPIO.close()` are the two additional lifecycle
+functions. Configuration selects the remote controller; close releases
+the serial connection. Configuration and `GPIO.setmode()` do not open
+the serial port. The first setup operation connects and validates the
+configured sketch and mapping.
+
+## Change only the import
+
+If the existing application must not contain configuration-specific
+code, set the `PYPINBRIDGE_CONFIG` environment variable before starting
+the program. For example, on Linux or Raspberry Pi:
+
+```sh
+export PYPINBRIDGE_CONFIG="$PWD/examples/minimal.toml"
+python my_application.py
+```
+
+Or in Windows PowerShell:
+
+```powershell
+$env:PYPINBRIDGE_CONFIG = "$PWD\examples\minimal.toml"
+py my_application.py
+```
+
+Edit the configuration file to contain the actual serial port
+(e.g. `/dev/ttyUSB0` on Linux or `COM3` on Windows). With the environment
+variable set, `GPIO.configure()` is not necessary, and an existing
+program using the supported GPIO calls can retain its original structure
+apart from the import. For explicit serial connection management in a
+long-running program, call `GPIO.close()` when finished.
+
+## The channel mapping
+
+The shipped [examples/minimal.toml](../examples/minimal.toml) defines a
+mapping for the Minimal sketch only:
+
+| BCM | BOARD | Registered resource | Arduino wiring in Minimal |
+|---:|---:|---|---|
+| 17 | 11 | `switch` | D2, input pull-up |
+| 18 | 12 | `led` | D13, built-in LED |
+
+The BCM and BOARD numbers are logical identifiers for the Python
+application, **not** Arduino pin numbers. The sketch itself assigns D2
+and D13. Only the named resources are used by the protocol; there is no
+implicit Nano pin mapping.
+
+The TOML configuration on a Raspberry Pi or Linux host with the Nano at
+`/dev/ttyUSB0` is:
+
+```toml
+[connection]
+port = "/dev/ttyUSB0"
+baudrate = 115200
+
+[device]
+app = "Minimal"
+appver = "1.0.0"
+
+[gpio.bcm_to_resource."17"]
+name = "switch"
+kind = "fixed-input"
+pull = "up"
+cleanup = "local-only"
+
+[gpio.bcm_to_resource."18"]
+name = "led"
+kind = "fixed-output"
+cleanup = "local-only"
+```
+
+Use `GPIO.setmode(GPIO.BOARD)` and channels 11 and 12 to address the same
+resources. Each mapping assigns a unique name to a BCM number. The
+configuration must match the actual registered resources and expected
+application/version. Other sketches require their own explicit mapping.
+
+The Minimal sketch configures its own pins; `GPIO.setup` establishes the
+local binding and checks fixed direction and pull-up semantics without
+sending an unsupported MODE command. For a configurable resource,
+`GPIO.setup` invokes its declared MODE callback. A fixed output can be
+initialized by supplying `initial=GPIO.LOW` or `initial=GPIO.HIGH`;
+otherwise its existing state is left unchanged.
+
+## Cleanup and limitations
+
+`GPIO.cleanup()` clears all local setup bindings and the numbering mode.
+A per-channel cleanup clears the selected binding. With
+`cleanup = "local-only"` it does not alter the Arduino pin or turn off
+the LED. With `cleanup = "release"` it invokes the resource's registered
+RELEASE callback, if supported. The effect of that callback is defined
+by the sketch. `GPIO.close()` closes the connection and clears bindings
+without automatically invoking a cleanup callback.
+
+The initial compatibility subset includes:
+
+- `setmode`, `getmode`, `setup`, `input`, `output`, `cleanup`.
+- `BCM`, `BOARD`, `IN`, `OUT`, `HIGH`, `LOW`, `PUD_OFF` and `PUD_UP`.
+- Scalar channels and lists/tuples for setup, output and cleanup. Input
+  accepts one channel. Batch operations are sequential, not atomic.
+
+Pull-down, RPi.GPIO PWM/frequency objects, edge events and callbacks are
+not supported. For analogue input and provider-defined PWM duty, use
+the separate native or Arduino-facing PyPinBridge API. Applications
+that rely on these features or exact local GPIO timing require changes
+beyond the import.
+
+The facade accepts one configured PinBridge connection at a time. On an
+ambiguous communication failure, the client requires explicit recovery;
+it does not replay mutations or automatically restore old channel state.
+
+## Run the examples and hardware tests
+
+Install the package in your chosen Python environment:
+
+```sh
+python -m pip install -e .
+```
+
+With the Minimal sketch uploaded, edit the example TOML's port and run:
+
+```sh
+python examples/pi_gpio.py examples/minimal.toml
+python examples/pi_gpio.py examples/minimal.toml --board
+```
+
+For the repeated blink and interactive input verification, use:
+
+```sh
+python tests/rpi_gpio.py --port /dev/ttyUSB0 --check-input
+```
+
+The BCM and BOARD blink and switch-input tests have been confirmed on
+the actual Raspberry Pi and Nano. See the [README](../README.md#tests)
+for other tested sketches and diagnostics.

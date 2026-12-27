@@ -57,6 +57,9 @@ bytes for the classic Nano with smpclient Auto mode).
 
 ## RPi.GPIO-compatible API
 
+See the [RPi.GPIO migration guide](docs/RPI_GPIO.md) for a minimal
+application example, configuration and compatibility limits.
+
 Edit [examples/minimal.toml](examples/minimal.toml) to select your port and
 the mapping for your sketch. BCM 17 maps to "switch" and BCM 18 to "led";
 these are examples, not default pins.
