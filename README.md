@@ -19,4 +19,8 @@ contract v1.0 (SMP v2). The earlier numeric-pin contract is not supported.
 - [Protocol and firmware review](design/PROTOCOL_REVIEW.md)
 - [Proposed architecture and implementation plan](design/ARCHITECTURE.md)
 
-Status: design only; no Python implementation yet.
+## Tests
+
+- [SMP client interoperability and physical Nano smoke test](tests/smpclient/README.md)
+
+Status: design and interoperability tests; no Python client implementation yet.

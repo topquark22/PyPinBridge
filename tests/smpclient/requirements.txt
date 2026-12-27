@@ -1,0 +1,6 @@
+# Versions used for the initial interoperability qualification.
+smpclient==7.5.0
+smp==4.3.0
+cbor2==6.3.0
+pyserial==3.5
+pydantic==2.13.4
