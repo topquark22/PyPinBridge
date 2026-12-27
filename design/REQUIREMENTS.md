@@ -22,7 +22,9 @@ The normative wire contract is PinBridge's
 [protocol profile](https://github.com/topquark22/PinBridge/blob/main/design/PROTOCOL.md),
 including the cited standard SMP and CBOR specifications. The
 [PinBridge requirements](https://github.com/topquark22/PinBridge/blob/main/design/REQUIREMENTS.md)
-define the initial host compatibility and proposed mapping. See
+define the project objectives. Use the current protocol and firmware for
+the revised host contract; historical physical-pin mappings do not apply.
+See
 [PROTOCOL_REVIEW.md](PROTOCOL_REVIEW.md) for the reviewed firmware revision,
 actual wire behaviour and outstanding interoperability questions.
 
@@ -36,81 +38,103 @@ actual wire behaviour and outstanding interoperability questions.
 | PB-04 | Establish a fresh random eight-byte session token; include it on all private stateful commands and verify the echoed token in successful replies. |
 | PB-05 | Permit only one outstanding SMP transaction per device, across management, GPIO and custom services. Verify response version, operation, group, command, sequence, payload size and applicable session. |
 | PB-06 | Enforce negotiated packet limits, validate CBOR and command-specific schemas, distinguish booleans from integers, and reject malformed or ambiguous data. |
-| PB-07 | Discover GPIO pins by index and store descriptors by logical ID. Verify the selected profile/revision and the configured mapping before enabling GPIO. |
-| PB-08 | Support GPIO MODE, READ, WRITE, ANALOG, PWM, RELEASE and RESET, respecting current firmware capabilities, reservations and explicit mode requirements. |
-| PB-09 | Expose a platform-independent Arduino-facing GPIO API over the native logical-pin API, with a separate RPi.GPIO-compatible BCM/BOARD layer. Do not invent aliases or infer pin IDs from descriptor indices. |
-| PB-10 | Communicate with the running Arduino sketch through explicitly registered application services. Discover services by stable contract name and compatible major/minor version; permit explicit selection by group if names are ambiguous. Call documented read/write commands without a GPIO mapping. |
+| PB-07 | Verify metadata v2 before using its commands. Discover registered GPIO resources (contract v2) and named methods (contract v1) by index; store descriptors keyed by exact names, not indices. Verify the sketch's application identity/version and explicit compatibility mapping. |
+| PB-08 | Support GPIO MODE, READ, WRITE, ANALOG, PWM and RELEASE only where declared by the resource; fixed-function resources need no MODE. Providers own all hardware and state; no global GPIO RESET exists. |
+| PB-09 | Expose a platform-independent native named-resource API and Arduino-style convenience methods, with a separate RPi.GPIO-compatible BCM/BOARD layer. Never infer physical pins or resource names from indices, labels or architecture. |
+| PB-10 | Invoke sketch-defined named methods with documented bounded arguments and results, choosing the discovered read/write operation. Also discover custom application services by stable contract identity/version and permit explicit group selection if ambiguous. Neither requires a GPIO mapping. |
 | PB-11 | Report local argument/configuration errors, standard management errors, private group errors, malformed responses, timeouts, disconnects and stale sessions distinctly. Preserve original group/code and operation context. |
 | PB-12 | Invalidate knowledge of device state on communication uncertainty; require explicit recovery. Never automatically replay a potentially executed mutation. |
 | PB-13 | Provide external connection/mapping configuration and a deterministic, injectable transport for tests without hardware. |
-| PB-14 | Provide explicit GPIO cleanup, connection closure and logical GPIO reset as distinct operations. Closing a connection is not evidence that outputs stopped. |
+| PB-14 | Provide explicit per-resource RELEASE where supported, compatibility cleanup and connection closure as distinct operations. No implicit callback, hardware reset, global release or output restoration. Closing a connection is not evidence that outputs stopped. |
 | PB-15 | Never access or fall back to the host's native GPIO, including when a serial port is missing or a pin is unsupported. |
 
-## 3. GPIO semantics
+## 3. GPIO resource semantics
 
-The logical API uses discovered unsigned 16-bit logical pin IDs. Provide
-descriptor queries, input, input with pull-up, output with an optional
-initial level (default low), digital read/write, raw 10-bit analogue
-read, hardware PWM duty (0–255), release and logical reset.
+The native API uses case-sensitive names registered by the sketch,
+matching `[A-Za-z0-9][A-Za-z0-9_.-]{0,23}` (ASCII). A resource can be a
+physical signal, debounced input, application variable or composite
+control; its name has no intrinsic hardware meaning. The host discovers
+only registered resources, each with a capability mask describing the
+supported callbacks and MODE values. No physical address, native pin ID,
+board profile, reservation flag or mode/ownership query exists.
 
 - Digital values are 0 or 1. At the wire boundary they are CBOR integers,
   never CBOR booleans. Reject arbitrary truthy objects and out-of-range
   values.
-- MODE claims a digital pin; READ, WRITE, PWM and digital-capable ADC
-  access require the appropriate explicit configuration. Do not
-  silently configure pins as a side effect of reading or writing.
-- A6/A7 on the Nano are analogue-only and may be sampled directly.
-- Digital reads are live samples. A read on active PWM is an error;
-  WRITE cancels PWM; PWM endpoints 0 and 255 are constant levels.
-  PWM frequency is determined by the controller, not the host.
-- RELEASE relinquishes one claim; RESET releases all controller GPIO
-  claims, not the device, session or application services.
-- Firmware is authoritative. Client-side checks improve diagnostics but
-  are not a substitute for server validation. Dynamic reservations can
-  change; descriptor refresh is not a readback of mode or output state.
-- No voltage conversion, electrical equivalence, isolation or real-time
-  behaviour is implied by the common API.
+- MODE is an optional configuration callback. INPUT, INPUT_PULLUP and
+  OUTPUT (optional initial level, default low) are supported individually
+  according to the resource's capability mask. Do not implicitly invoke
+  MODE before READ, WRITE, ANALOG, PWM or RELEASE.
+- Fixed-function resources (for example a switch and LED configured by
+  the sketch) may be read or written immediately. A configurable provider
+  may require explicit MODE, enforce state constraints or reject an
+  operation. The host must not infer these constraints from the mask.
+- READ returns the provider's digital value, potentially filtered or
+  debounced independently of host polling. WRITE and PWM transitions,
+  including cancellation of PWM or reading during PWM, are provider
+  policy, not implicit protocol behaviour.
+- ANALOG returns a normalized integer 0–1023; this is not necessarily a
+  raw ADC count. PWM passes duty 0–255, not frequency, and may be
+  implemented by hardware or application logic according to its contract.
+- RELEASE invokes the named resource's optional cleanup callback. Its
+  effect and idempotence are application-defined; it does not unregister
+  the resource. GPIO command 8 (former RESET) is unsupported.
+- Discovery, session establishment/replacement, reconnect and close never
+  invoke resource callbacks. The sketch owns all hardware and application
+  state; no host-side claim, local mode cache or session is proof of
+  firmware ownership, configuration or safety.
 
 ### 3.1 Arduino-facing API
 
-Provide an Arduino-style interface for ordinary Python applications, including
-Windows, Linux (with or without a Raspberry Pi) and macOS. The proposed
-methods are familiar from Arduino:
+Provide an Arduino-style interface for ordinary Python applications,
+including Windows, Linux (with or without a Raspberry Pi) and macOS.
 
 | Method | Behaviour |
 |---|---|
-| `pinMode(pin, mode, initial=None)` | Configure INPUT, INPUT_PULLUP or OUTPUT; optional initial level for OUTPUT. |
-| `digitalRead(pin)` | Sample an explicitly configured digital pin. |
-| `digitalWrite(pin, value)` | Set an explicitly configured digital output to 0 or 1. |
-| `analogRead(pin)` | Sample ADC, returning a raw 10-bit count. |
-| `analogWrite(pin, duty)` | Set hardware PWM duty (0–255) on a capable configured output, not DAC output or software PWM. |
-| `release(pin)`, `cleanup()`, `reset()` | Explicit per-pin release, cleanup of acknowledged claims, or global logical GPIO reset. |
+| `pinMode(name, mode, initial=None)` | Request a declared MODE callback. |
+| `digitalRead(name)` | Invoke a declared READ callback. |
+| `digitalWrite(name, value)` | Invoke a declared WRITE callback. |
+| `analogRead(name)` | Invoke ANALOG; normalized count 0–1023. |
+| `analogWrite(name, duty)` | Invoke PWM with duty 0–255, not DAC output or frequency control. |
+| `release(name)`, `cleanup(names)` | Explicit RELEASE of one or a caller-selected set of resources supporting RELEASE. |
 
-The Arduino-facing interface accepts discovered logical IDs and exact,
-unambiguous discovered labels (such as D2 and A0 on the Nano). A numeric
-identifier denotes the board profile's logical pin, not a guaranteed
-native Arduino core constant. Labels and IDs resolve to one claim record;
-unknown or ambiguous labels are errors. The native logical-pin API and
-Arduino-facing methods share state and semantics. No Pi map is required.
-Arduino method names are a convenience, not an emulation of every Arduino
-core function; the PinBridge capabilities and mode restrictions apply.
+All identifiers are registered resource names, including when the sketch
+chooses a name such as "D2". Integer pin numbers, implicit aliases and
+enumeration indices are not accepted as identifiers. The Arduino-facing
+view delegates to the same native resource API. A demonstration using
+the current Minimal sketch reads "switch" and writes "led" without
+pinMode. These names and their directions are specific to that sketch;
+there is no automatic GPIO resource on an unmodified Arduino.
 
 ### 3.2 Communication with the running sketch
 
-The Python connection shall expose the sketch's application information
-and allow access to its registered custom services independently of GPIO.
-A sketch may expose sensor readings, parameters, computed values or
-application commands via its documented SMP read/write handlers. The
-host supplies the service contract and arguments and receives the result
-or structured error through the same USB connection as GPIO.
+The Python connection shall expose the sketch's application identity and
+version and access to explicitly registered named methods (group 66,
+org.pinbridge.methods v1) independently of GPIO. Discover method names
+and their single supported operation (read or write); invoke by exact
+name with documented named arguments and result fields. Check the
+expected application identity/version and method contract before
+invocation. Discovery does not invoke a handler or describe its schema.
 
-This does not require a separate Arduino-side scripting language, serial
-text protocol or generic remote execution. The sketch must explicitly
-register the services it wants to expose and continue calling
-`PinBridge::update()` in its loop. An arbitrary unmodified Arduino sketch
-cannot be controlled this way, and arbitrary unframed Serial traffic must
-not share the PinBridge port. Application messaging beyond the registered
-request/response service model is not an initial requirement.
+The generic named-method API accepts bounded flat CBOR scalar arguments
+and returns result maps after verification and removal of the session
+field; it handles void results and method-specific errors. Reserve sid,
+method, rc and err, and enforce the 16-field and packet-size limits.
+The host does not send a C++ symbol, function address or numeric method
+index, infer methods from Python attributes, or assume discovery is a
+schema download. Methods may wrap arbitrary application logic expressly
+registered by the sketch; arbitrary remote code execution is not exposed.
+
+Separately, the host shall support versioned custom SMP groups
+(256–65535) through the existing generic service interface. Both
+interfaces share the GPIO connection and session. For example the
+ThresholdDemo sketch registers "setThreshold" (write) and
+"getThreshold" (read); no custom group or GPIO registration is needed.
+
+The sketch must register the operations it wants to expose before
+begin() and continue calling `PinBridge::update()` in its loop.
+Unframed Serial traffic must not share the PinBridge port. No separate
+scripting language or unsolicited application messaging is required.
 
 ## 4. RPi.GPIO compatibility
 
@@ -121,10 +145,10 @@ usage is `import pypinbridge.GPIO as GPIO`. The initial subset is:
 | API | Behaviour |
 |---|---|
 | `setmode(GPIO.BCM)`, `setmode(GPIO.BOARD)`, `getmode()` | Select/inspect host numbering, never send Pi numbers to firmware. Require a mode before channel operations; conflicting change requires cleanup first. |
-| `setup(channel, direction, pull_up_down=..., initial=...)` | IN with PUD_OFF/PUD_UP, OUT with an optional initial 0/1; explicit setup before use. |
+| `setup(channel, direction, pull_up_down=..., initial=...)` | Bind a mapped channel. Configurable resource: issue the declared MODE. Fixed resource: validate the explicitly mapped fixed semantics; never issue unsupported MODE. |
 | `input(channel)` | Sample one configured digital channel. |
 | `output(channel, value)` | Change a configured output to LOW/HIGH. |
-| `cleanup(channel=None)` | Release one or all pins claimed through this compatibility instance; no global RESET implicitly. |
+| `cleanup(channel=None)` | Clear selected local bindings; invoke RELEASE only when the configured cleanup policy expressly requires it and the callback is supported. Report partial failure. |
 | `BCM, BOARD, IN, OUT, HIGH, LOW, PUD_OFF, PUD_UP` | Supported symbolic constants, mapped explicitly to wire values. |
 | `PUD_DOWN` | Recognizable unsupported request; reject explicitly. |
 
@@ -137,60 +161,66 @@ An empty or unmapped channel, a Pi power/ground pin, inconsistent
 arguments, unsupported pull-down or unavailable capability must not
 silently become another pin or operation.
 
-Hardware duty-cycle and ADC operations are deliberately provided by the
-native API, not pretend RPi.GPIO functions. RPi.GPIO PWM objects with
+Provider duty-cycle and analogue operations are deliberately provided by
+the native API, not pretend RPi.GPIO functions. RPi.GPIO PWM objects with
 arbitrary frequency, `add_event_detect`, edge waiting, callbacks, native
 Linux GPIO, and timing-dependent code are not supported initially. The
 compatibility layer is a subset, not a drop-in replacement for every
 RPi.GPIO feature.
 
-## 5. Profile and mapping
+## 5. Application-specific mapping
 
-The proposed default from PinBridge REQUIREMENTS.md applies only to
-AVR_NANO revision 1 (classic ATmega328P Nano):
+There is no default Nano mapping and no board-profile inference.
+A compatibility configuration identifies the expected sketch application
+name/version and explicitly maps BCM channels to registered resource
+names. BOARD addresses resolve through the standard 40-pin Pi header
+table to the same BCM mapping. The mapping describes the application's
+contract, not the Arduino's physical wiring.
 
-| BCM | BOARD | Nano label | Logical ID |
-|---:|---:|---|---:|
-| 2 | 3 | A4 | 18 |
-| 3 | 5 | A5 | 19 |
-| 4 | 7 | D4 | 4 |
-| 5 | 29 | A3 | 17 |
-| 8 | 24 | D10 | 10 |
-| 9 | 21 | D12 | 12 |
-| 10 | 19 | D11 | 11 |
-| 11 | 23 | D13 | 13 |
-| 12 | 32 | D3 | 3 |
-| 13 | 33 | D5 | 5 |
-| 17 | 11 | D2 | 2 |
-| 18 | 12 | D6 | 6 |
-| 19 | 35 | D9 | 9 |
-| 22 | 15 | D8 | 8 |
-| 23 | 16 | A0 | 14 |
-| 24 | 18 | A1 | 15 |
-| 25 | 22 | A2 | 16 |
-| 27 | 13 | D7 | 7 |
+Illustrative mapping for PinBridge examples/minimal (application
+"Minimal", version "1.0.0"):
 
-D0/D1 are reserved; A6/A7 (20/21) are analogue-only. Other BCM values
-are unmapped. This table describes signal correspondence, not equivalent
-timing, voltage, PWM frequency, or actual bus support.
+| BCM | BOARD | Resource | Declared compatibility semantics | Cleanup |
+|---:|---:|---|---|---|
+| 17 | 11 | switch | Fixed input, pull-up | Local binding only |
+| 18 | 12 | led | Fixed output | Local binding only |
 
-Use one canonical BCM-to-logical map with BOARD resolved through the
-standard 40-pin Pi header mapping. Reject duplicate physical target
-assignments, unsupported mappings, invalid BCM/BOARD numbers and
-mismatched descriptors. User mappings can omit pins or supply a different
-one-to-one assignment. Unknown profiles/revisions shall not use the Nano
-mapping; require an explicit verified profile definition and mapping
-before Pi GPIO compatibility is enabled. Native logical GPIO can use
-verified service semantics and live descriptors without Pi numbering.
+These two channel assignments are a proposed example, not built-in
+defaults. The real minimal sketch configures its own input pull-up and
+LED output; it advertises READ for "switch" and WRITE for "led",
+without MODE or RELEASE.
 
-Dynamic reservations are not a different board revision. A mapped pin
-that is currently reserved is unavailable, but need not disable all
-other valid mapped pins. Never assume a descriptor's label alone proves
-the physical wiring of a nonstandard or integrated-peripheral board.
+Validate expected application name/version, service identity/version,
+unique target names, direction, supported modes/operations, cleanup
+policy, and any declared fixed-function pull semantics against the
+live resource catalogue and the trusted application contract. A
+descriptor proves which callbacks are registered, not physical direction,
+pull state or electrical wiring. Fixed-function semantics must be
+explicitly provided by the application's mapping, not inferred from
+READ/WRITE bits. Reject unmapped/non-GPIO Pi positions and invalid,
+missing or incompatible targets; no automatic substitution.
+
+For configurable resources, setup invokes the corresponding MODE
+callback and requires the matching digital operation. For fixed resources,
+setup establishes a local binding only when requested direction and pull
+semantics match the mapping and discovered READ/WRITE capability; no
+MODE is sent. Fixed output setup with explicit initial value may send
+one WRITE; with no initial value it leaves the provider unchanged.
+A conflicting setup or unsupported pull-down fails. This is validation
+of the sketch's declared fixed function, not a simulated hardware
+configuration. Require setup before facade input/output even when the
+native resource can be used directly.
+
+Cleanup policies must be explicit: "release" requires a declared RELEASE
+callback and invokes it for a bound channel; "local-only" drops only the
+local binding, without changing hardware. Local-only cleanup does not
+promise a safe level or high impedance. No default cleanup write, MODE
+or RESET is permitted. The Arduino-facing/native APIs are independent
+of compatibility maps and use the discovered names directly.
 
 ## 6. Operational requirements
 
-- No native Pi GPIO dependency. No serial open, reset, claim or other
+- No native Pi GPIO dependency. No serial open, reset, binding or other
   device side effect on module import.
 - Explicit port selection; no default guess among arbitrary connected
   serial devices. Do not open every candidate port to probe identity.
@@ -203,10 +233,10 @@ the physical wiring of a nonstandard or integrated-peripheral board.
   may be unknown. Invalidate affected knowledge and stop issuing ordinary
   commands when the session/stream is suspect. Explicit reconnection
   repeats discovery and session establishment, without automatically
-  restoring old GPIO settings or releasing old claims.
-- No implicit RESET during startup, reconnect or close. The application
-  decides whether to explicitly reset GPIO, reconfigure intended pins,
-  or leave controller state unchanged. Cleanup uses acknowledged RELEASE.
+  restoring old resource settings or invoking release callbacks.
+- No implicit callback during startup, reconnect or close. The application
+  decides whether to explicitly configure, release or otherwise reconcile
+  resources. Explicit release failures have application-defined effects.
 - A private session ID is not authentication. Local serial access is the
   trust boundary; no remote network control, security promises for CRC,
   or arbitrary memory/shell commands.
@@ -216,31 +246,35 @@ the physical wiring of a nonstandard or integrated-peripheral board.
 ## 7. Initial acceptance criteria
 
 1. A real Nano running the current minimal sketch responds to an
-   independent SMP client and to PyPinBridge; successful echo, parameters,
-   group discovery, metadata and session establishment are demonstrated.
+   independent SMP client and to PyPinBridge; echo, parameters, enumeration,
+   metadata v2 and session establishment are demonstrated. Reject older
+   private major versions before incompatible commands are sent.
 2. The host decodes firmware responses (including indefinite maps),
    respects packet boundaries, recognizes errors and recovers from corrupt
    or fragmented serial traffic.
-3. On a real board, discover the 22 descriptors, verify reservations and
-   mapping, configure output/input, exercise pull-up, ADC and hardware PWM
-   on appropriate test circuits, release and explicitly reset GPIO.
-4. A plain Python program uses the Arduino-facing API directly by logical
-   pin ID or discovered label, without configuring any Pi mapping. A
-   separate RPi.GPIO-style example works over USB using BCM and BOARD
-   addressing; no native GPIO access occurs on success or failure.
-5. A documented sketch-defined read/write service works alongside GPIO on
-   the same connection, and with an application-only firmware configuration
-   without GPIO involvement.
-6. Tests prove stale sessions, lost acknowledgements, disconnects,
-   sequence wrap and reset/reconnect do not cause automatic mutation
-   replay, incorrect ownership claims or implicit output restoration.
+3. Discover the minimal sketch's two resources and read "switch", write
+   "led" without MODE. Use a second provider fixture to exercise configurable
+   MODE, ADC, PWM and explicit RELEASE, including errors and invalid results.
+   A debounced resource should continue to be maintained by the sketch
+   independently of host polling. No unregistered resource is accessible.
+4. A plain Python program uses the Arduino-facing API directly by name.
+   A separate RPi.GPIO-style example works in BCM and BOARD modes with
+   explicit application-specific mapping, including fixed-function setup
+   and local-only cleanup. No native GPIO access occurs.
+5. Discover and call "setThreshold"/"getThreshold" on ThresholdDemo without
+   GPIO involvement; test void and nonempty results, application errors,
+   wrong operation, reserved arguments, and a mixed GPIO/method sketch.
+   Test separately registered custom SMP service read/write on the same engine.
+6. Prove stale sessions, lost acknowledgements, disconnects, sequence wrap
+   and reset/reconnect do not cause automatic mutation replay, implicit
+   callback dispatch or incorrect assumptions about resource state.
 7. Automated tests run without hardware; real hardware tests are
    opt-in and document wiring, firmware and dependency revisions.
 
 ## 8. Deferred
 
-Other controller profiles, GPIO Zero integration, event notifications,
-software PWM, frequency control, I2C/SPI/RF24 drivers, multiple
+Additional portability targets, GPIO Zero integration, event notifications,
+built-in PWM generation, frequency control, I2C/SPI/RF24 drivers, multiple
 controllers in the compatibility facade, watchdog/fail-safe behaviour,
 wireless transports/authentication, and full MCUmgr management are
 separate extensions. The transport and service abstractions must not
