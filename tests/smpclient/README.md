@@ -120,6 +120,24 @@ normal startup/loop behaviour still applies.
 This is the remaining physical qualification step; the initial test did
 not use a real Nano, a USB bridge, hardware UART timing or an AVR build.
 
+## Direct smpclient LED diagnostic
+
+Use this separate diagnostic to distinguish physical GPIO behaviour from
+the high-level PyPinBridge library. Upload examples/minimal or
+examples/basic_gpio and close Serial Monitor. Run:
+
+```sh
+python tests/smpclient/blink.py --port COM3 --count 3 --interval 5
+```
+
+This is the original direct-smpclient blink test, with no PyPinBridge
+imports. It verifies the GPIO contract, discovers the writable "led"
+resource and requests alternating ON/OFF levels. Each level should be
+held for five seconds in this diagnostic. The Nano's RX/TX indicators
+may pulse briefly when a command is exchanged; verify the L LED itself
+stays on/off as requested. A successful acknowledgement alone does not
+confirm physical LED operation.
+
 ## Implications for PyPinBridge
 
 Use smpclient for SMP and serial transport, with the pinned versions as
