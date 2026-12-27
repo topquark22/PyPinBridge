@@ -214,8 +214,9 @@ independent reference.
 independent smpclient transactions pass. Physical Nano GPIO callback
 entry, pin readback and visible LED operation have been confirmed. The
 public-client blink test has also been reported working on Raspberry Pi.
-Physical BCM/BOARD facade acceptance remains to be verified with the
-compatibility hardware test above. macOS library execution remains untested.
+Physical Raspberry Pi acceptance of the RPi.GPIO facade is confirmed by
+the user's successful BCM and BOARD LED blink and switch input tests.
+macOS library execution remains untested.
 
 The implementation delegates transport and SMP transaction handling to
 smpclient. It verifies complete returned envelopes and bounded CBOR
