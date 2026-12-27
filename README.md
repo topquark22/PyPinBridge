@@ -144,6 +144,7 @@ setup again before issuing new facade operations.
 
 - [SMP client interoperability and physical Nano smoke test](tests/smpclient/README.md)
 - [Built-in LED blink test using the public client](tests/blink.py)
+- [RPi.GPIO compatibility hardware test](tests/rpi_gpio.py)
 - [Deterministic client tests](tests/test_client.py)
 - [Native controller integration tests](tests/test_native.py)
 
@@ -165,6 +166,36 @@ interruption while the session remains usable.
 This establishes a new PinBridge session and intentionally writes to the
 LED; confirm the physical blinks in addition to the reported SMP success.
 
+### RPi.GPIO compatibility hardware test
+
+With PyPinBridge installed and the Nano running PinBridge's
+`examples/minimal` sketch, run:
+
+```sh
+python tests/rpi_gpio.py --port /dev/ttyUSB0
+```
+
+The test uses the module-level `pypinbridge.GPIO` facade, and explicitly
+maps the sketch's switch to BCM 17 (BOARD 11) and LED to BCM 18
+(BOARD 12). It reads the switch, blinks the LED three times in BCM mode,
+cleans up the local bindings, then repeats in BOARD mode. No signal is
+sent to the Raspberry Pi's physical GPIO header. No root or native RPi.GPIO
+library is required.
+
+For the Debounce sketch, specify `--sketch basic_gpio`. For the
+[LED diagnostic sketch](tests/smpclient/led_diagnostic/led_diagnostic.ino),
+specify `--sketch led_diagnostic` (output only). The script validates the
+explicit expected sketch identity before using its mapping. The default
+`minimal` matches only the Minimal sketch.
+
+With the Minimal or basic_gpio sketch, use `--check-input` for
+interactive HIGH/LOW/HIGH verification in each numbering mode. Press and
+release the switch attached to Nano D2, or, with no other circuitry
+connected to D2 and the named sketch running, briefly jumper Nano D2
+to Nano GND as prompted. Do not connect the Pi header. The LED is
+deliberately left off on normal completion; local-only cleanup by
+itself does not change hardware.
+
 ### Automated tests
 
 ```sh
@@ -179,11 +210,12 @@ a separate PinBridge checkout and compatible TinyCBOR source (Linux/Unix
 PTY, C/C++ compiler). The low-level interoperability suite remains an
 independent reference.
 
-**Status:** Initial implementation (0.1.0). The independent smpclient tests
-and physical LED test preceded this implementation; the public client has
-been verified against the native C++ controller. Run the high-level
-hardware test on the actual Nano to complete that acceptance step.
-Windows and macOS library execution have not yet been independently tested.
+**Status:** Initial implementation (0.1.0). Native controller tests and
+independent smpclient transactions pass. Physical Nano GPIO callback
+entry, pin readback and visible LED operation have been confirmed. The
+public-client blink test has also been reported working on Raspberry Pi.
+Physical BCM/BOARD facade acceptance remains to be verified with the
+compatibility hardware test above. macOS library execution remains untested.
 
 The implementation delegates transport and SMP transaction handling to
 smpclient. It verifies complete returned envelopes and bounded CBOR

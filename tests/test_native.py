@@ -109,3 +109,30 @@ def test_hardware_blink_script_via_native_fixture(port, capsys):
     assert "PASS:" in output
     with PinBridge(port, boot_delay=0) as bridge:
         assert bridge.service("org.pinbridge.test", major=1).read(0)["led"] is False
+
+
+def test_rpi_gpio_script_via_native_fixture(port, capsys):
+    from pathlib import Path
+    from runpy import run_path
+    import pypinbridge.GPIO as GPIO
+
+    exercise = run_path(str(Path(__file__).with_name("rpi_gpio.py")))["exercise"]
+    mapping = {
+        17: MappingEntry("button", "fixed-input", "local-only", "up"),
+        18: MappingEntry("led", "fixed-output", "local-only"),
+    }
+    with PinBridge(port, boot_delay=0, expected_app="InteropTest",
+                   expected_appver="1.0.0", mapping=mapping) as bridge:
+        GPIO.configure(bridge)
+        try:
+            exercise(count=3, interval=0.02, has_switch=True)
+            assert GPIO.getmode() is None
+            assert bridge.service("org.pinbridge.test", major=1).read(0)["led"] is False
+            output = capsys.readouterr().out
+            assert "BCM 17: input=1" in output
+            assert "BOARD 11: input=1" in output
+            assert output.count("BCM 18: 1/3 ON") == 1
+            assert output.count("BOARD 12: 3/3 OFF") == 1
+            assert "PASS: BCM and BOARD compatibility tests" in output
+        finally:
+            GPIO.close()
