@@ -13,6 +13,9 @@ names. Neither interface uses native Raspberry Pi GPIO.
 Targets PinBridge private GPIO/metadata contracts v2.0 and named method
 contract v1.0 (SMP v2). The earlier numeric-pin contract is not supported.
 
+See the [documentation index](docs/README.md) for installation, configuration,
+API references, examples, testing and troubleshooting.
+
 ## Installation
 
 Python 3.11 or later is required. From the repository checkout, install

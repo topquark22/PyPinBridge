@@ -180,3 +180,76 @@ python tests/rpi_gpio.py --port /dev/ttyUSB0 --check-input
 The BCM and BOARD blink and switch-input tests have been confirmed on
 the actual Raspberry Pi and Nano. See the [README](../README.md#tests)
 for other tested sketches and diagnostics.
+
+## API reference
+
+All the functions below are available from the module
+`pypinbridge.GPIO`. Their GPIO signatures follow the supported
+RPi.GPIO subset; configure and close are PyPinBridge additions.
+
+| Function | Behavior |
+|---|---|
+| `configure(client=None, **kwargs)` | Use an existing PinBridge instance or create one with connection keywords; close the current connection before reconfiguring |
+| `setmode(mode)` | Select BCM or BOARD; call cleanup() before changing modes |
+| `getmode()` | Return the selected mode, or None |
+| `setup(channel, direction, pull_up_down=PUD_OFF, initial=None)` | Establish setup binding; invoke MODE only for configurable resources |
+| `input(channel)` | Read one setup channel with READ capability; return 0 or 1 |
+| `output(channel, value)` | Write a configured output |
+| `cleanup(channel=None)` | Clean up selected bindings, or all bindings and numbering mode |
+| `setwarnings(enabled)` | Accept a boolean preference; no-op for this remote facade |
+| `close()` | Close the underlying connection and clear bindings and numbering mode |
+
+Except for getmode and input, these functions return None on success.
+setup, output and cleanup accept a single channel or a nonempty list
+or tuple of unique integer channels. setup accepts one direction
+and pull selection for the entire batch. initial and output value
+accept a single logic level (broadcast) or a matching list/tuple of
+levels; initial may be None to omit initialization. Boolean or integer
+0/1 levels are accepted. Pull configuration and initial values apply
+only to inputs and outputs respectively. A conflicting direction/pull
+setup on an existing valid binding requires cleanup first.
+
+The facade's BCM, BOARD, IN, OUT, HIGH, LOW, PUD_OFF and PUD_UP
+constants are intended for use with these functions, not as wire values
+or native Mode values. PUD_DOWN is defined but unsupported.
+PWM, add_event_detect, add_event_callback, remove_event_detect,
+event_detected, wait_for_edge and gpio_function raise
+UnsupportedOperationError. Native ADC/PWM use the separate named API,
+not the RPi.GPIO facade.
+
+If the application also uses the native API, pass the same client to
+GPIO.configure(client). Native mutations of a mapped resource and
+application callbacks can invalidate setup bindings. Reconfigure those
+bindings with GPIO.setup before input/output. GPIO.close closes the
+shared client as well. To recover from a communication fault, explicitly
+reconnect the shared bridge or close the facade before setting up again;
+do not assume outputs have reverted.
+
+## BOARD to BCM translation
+
+The facade uses the standard 40-pin header's GPIO numbering convention
+to translate logical BOARD numbers to BCM keys in the configuration.
+Power and ground pins are not GPIO channels. This is a logical
+translation only, and does not imply that every channel has been
+registered or mapped.
+
+| BOARD | BCM | BOARD | BCM |
+|---:|---:|---:|---:|
+| 3 | 2 | 23 | 11 |
+| 5 | 3 | 24 | 8 |
+| 7 | 4 | 26 | 7 |
+| 8 | 14 | 27 | 0 |
+| 10 | 15 | 28 | 1 |
+| 11 | 17 | 29 | 5 |
+| 12 | 18 | 31 | 6 |
+| 13 | 27 | 32 | 12 |
+| 15 | 22 | 33 | 13 |
+| 16 | 23 | 35 | 19 |
+| 18 | 24 | 36 | 16 |
+| 19 | 10 | 37 | 26 |
+| 21 | 9 | 38 | 20 |
+| 22 | 25 | 40 | 21 |
+
+See [Configuration](CONFIGURATION.md) for all mapping fields,
+[Errors and recovery](ERRORS.md) for partial operations,
+and the [documentation index](README.md) for the other APIs.
