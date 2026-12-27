@@ -3,10 +3,11 @@
 Python client library for [PinBridge](https://github.com/topquark22/PinBridge),
 a lightweight SMP-compatible embedded service controller.
 
-PyPinBridge is intended to provide remote GPIO access over USB serial,
-including a supported subset of the RPi.GPIO API, and access to
-independently versioned application services. It does not use native
-Raspberry Pi GPIO.
+PyPinBridge is intended to provide a platform-independent Arduino-facing
+GPIO API over USB serial, including communication with services registered
+by the running Arduino sketch. A supported subset of the RPi.GPIO API is
+built on the same client for Raspberry Pi applications. Neither interface
+uses native Raspberry Pi GPIO.
 
 ## Design
 

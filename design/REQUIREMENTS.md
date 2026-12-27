@@ -13,8 +13,10 @@ is on the classic Nano; other platforms require separate verification.
 
 PinBridge is a discoverable service controller, not just a GPIO expander.
 The client shall support both GPIO and application-defined services
-through a common connection and session. Applications using only custom
-services need not configure or use GPIO.
+through a common connection and session. An Arduino-facing API shall be
+usable from ordinary Python programs on any supported host platform,
+without Pi hardware, BCM/BOARD numbering, or a Pi GPIO mapping.
+Applications using only custom services need not configure or use GPIO.
 
 The normative wire contract is PinBridge's
 [protocol profile](https://github.com/topquark22/PinBridge/blob/main/design/PROTOCOL.md),
@@ -36,8 +38,8 @@ actual wire behaviour and outstanding interoperability questions.
 | PB-06 | Enforce negotiated packet limits, validate CBOR and command-specific schemas, distinguish booleans from integers, and reject malformed or ambiguous data. |
 | PB-07 | Discover GPIO pins by index and store descriptors by logical ID. Verify the selected profile/revision and the configured mapping before enabling GPIO. |
 | PB-08 | Support GPIO MODE, READ, WRITE, ANALOG, PWM, RELEASE and RESET, respecting current firmware capabilities, reservations and explicit mode requirements. |
-| PB-09 | Expose a native, logical-pin GPIO API and a separate RPi.GPIO-compatible BCM/BOARD layer. Do not invent aliases or infer pin IDs from descriptor indices. |
-| PB-10 | Discover application services by stable contract name and compatible major/minor version; permit explicit selection by group if names are ambiguous. Call documented read/write commands without a GPIO mapping. |
+| PB-09 | Expose a platform-independent Arduino-facing GPIO API over the native logical-pin API, with a separate RPi.GPIO-compatible BCM/BOARD layer. Do not invent aliases or infer pin IDs from descriptor indices. |
+| PB-10 | Communicate with the running Arduino sketch through explicitly registered application services. Discover services by stable contract name and compatible major/minor version; permit explicit selection by group if names are ambiguous. Call documented read/write commands without a GPIO mapping. |
 | PB-11 | Report local argument/configuration errors, standard management errors, private group errors, malformed responses, timeouts, disconnects and stale sessions distinctly. Preserve original group/code and operation context. |
 | PB-12 | Invalidate knowledge of device state on communication uncertainty; require explicit recovery. Never automatically replay a potentially executed mutation. |
 | PB-13 | Provide external connection/mapping configuration and a deterministic, injectable transport for tests without hardware. |
@@ -68,6 +70,47 @@ read, hardware PWM duty (0–255), release and logical reset.
   change; descriptor refresh is not a readback of mode or output state.
 - No voltage conversion, electrical equivalence, isolation or real-time
   behaviour is implied by the common API.
+
+### 3.1 Arduino-facing API
+
+Provide an Arduino-style interface for ordinary Python applications, including
+Windows, Linux (with or without a Raspberry Pi) and macOS. The proposed
+methods are familiar from Arduino:
+
+| Method | Behaviour |
+|---|---|
+| `pinMode(pin, mode, initial=None)` | Configure INPUT, INPUT_PULLUP or OUTPUT; optional initial level for OUTPUT. |
+| `digitalRead(pin)` | Sample an explicitly configured digital pin. |
+| `digitalWrite(pin, value)` | Set an explicitly configured digital output to 0 or 1. |
+| `analogRead(pin)` | Sample ADC, returning a raw 10-bit count. |
+| `analogWrite(pin, duty)` | Set hardware PWM duty (0–255) on a capable configured output, not DAC output or software PWM. |
+| `release(pin)`, `cleanup()`, `reset()` | Explicit per-pin release, cleanup of acknowledged claims, or global logical GPIO reset. |
+
+The Arduino-facing interface accepts discovered logical IDs and exact,
+unambiguous discovered labels (such as D2 and A0 on the Nano). A numeric
+identifier denotes the board profile's logical pin, not a guaranteed
+native Arduino core constant. Labels and IDs resolve to one claim record;
+unknown or ambiguous labels are errors. The native logical-pin API and
+Arduino-facing methods share state and semantics. No Pi map is required.
+Arduino method names are a convenience, not an emulation of every Arduino
+core function; the PinBridge capabilities and mode restrictions apply.
+
+### 3.2 Communication with the running sketch
+
+The Python connection shall expose the sketch's application information
+and allow access to its registered custom services independently of GPIO.
+A sketch may expose sensor readings, parameters, computed values or
+application commands via its documented SMP read/write handlers. The
+host supplies the service contract and arguments and receives the result
+or structured error through the same USB connection as GPIO.
+
+This does not require a separate Arduino-side scripting language, serial
+text protocol or generic remote execution. The sketch must explicitly
+register the services it wants to expose and continue calling
+`PinBridge::update()` in its loop. An arbitrary unmodified Arduino sketch
+cannot be controlled this way, and arbitrary unframed Serial traffic must
+not share the PinBridge port. Application messaging beyond the registered
+request/response service model is not an initial requirement.
 
 ## 4. RPi.GPIO compatibility
 
@@ -181,10 +224,13 @@ the physical wiring of a nonstandard or integrated-peripheral board.
 3. On a real board, discover the 22 descriptors, verify reservations and
    mapping, configure output/input, exercise pull-up, ADC and hardware PWM
    on appropriate test circuits, release and explicitly reset GPIO.
-4. A small RPi.GPIO-style example works over USB using BCM and BOARD
+4. A plain Python program uses the Arduino-facing API directly by logical
+   pin ID or discovered label, without configuring any Pi mapping. A
+   separate RPi.GPIO-style example works over USB using BCM and BOARD
    addressing; no native GPIO access occurs on success or failure.
-5. An application-only firmware configuration is discoverable and a
-   documented custom read/write service works without GPIO involvement.
+5. A documented sketch-defined read/write service works alongside GPIO on
+   the same connection, and with an application-only firmware configuration
+   without GPIO involvement.
 6. Tests prove stale sessions, lost acknowledgements, disconnects,
    sequence wrap and reset/reconnect do not cause automatic mutation
    replay, incorrect ownership claims or implicit output restoration.

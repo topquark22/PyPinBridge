@@ -9,9 +9,12 @@ contract.
 ## 1. Design principles
 
 A synchronous public API is appropriate for ordinary GPIO applications.
-Use a single connection object per controller, with a shared transaction
-engine beneath all service interfaces. Keep protocol, serial I/O, board
-profiles, pin numbering, and application service semantics separate.
+The platform-independent Arduino-facing interface is a first-class entry
+point for Python applications on any supported host, not an adjunct to Pi
+compatibility. Use a single connection object per controller, with a shared
+transaction engine beneath the Arduino-facing interface, RPi.GPIO facade
+and sketch-defined services. Keep protocol, serial I/O, board profiles,
+pin numbering, and application service semantics separate.
 
 Prefer reuse of an existing independent SMP serial transport/client
 (for example smpclient) if it meets the requirements. Isolate it behind
@@ -29,15 +32,16 @@ on PyPI.
 ## 2. Layering and responsibilities
 
 ```text
- Existing application                 Custom-service application
- import pypinbridge.GPIO as GPIO       bridge.service(name, major=...)
-             |                                    |
-     RPi.GPIO compatibility               Service client/adapters
-       BCM/BOARD mapping                         |
-             |                                    |
-       Native GPIO service                        |
-             +------------------+-----------------+
-                                |
+ Pi-compatible app        Arduino-facing app       Custom-service app
+ pypinbridge.GPIO          bridge.arduino           bridge.service(...)
+         |                        |                        |
+  RPi.GPIO facade          Arduino-style API        Service adapters
+  BCM/BOARD mapping        logical IDs / labels            |
+         |                        |                        |
+         +------------------------+                        |
+                    Native GPIO service                    |
+                             +-----------------------------+
+                             |
                   PinBridge connection/session
                  discovery, state, transaction lock
                                 |
@@ -63,6 +67,7 @@ Proposed logical package layout (not files to be created yet):
 | pypinbridge/models.py | Typed immutable DeviceInfo, ApplicationInfo, ServiceInfo, PinInfo, capabilities and connection status. |
 | pypinbridge/errors.py | Stable public exception hierarchy, operation context and remote error codes. |
 | pypinbridge/gpio.py | Native logical-pin GPIO service and acknowledged claim/state tracking. |
+| pypinbridge/arduino.py | Arduino-facing view of the native GPIO service; familiar method names, discovered pin labels and logical IDs. No Pi numbering dependency. |
 | pypinbridge/profiles.py | Known profile definitions and baseline descriptor checks; AVR_NANO revision 1 first. |
 | pypinbridge/mapping.py | BCM/BOARD translation, explicit mapping validation. |
 | pypinbridge/services.py | Contract resolution, typed generic service invocation, adapters. |
@@ -70,8 +75,10 @@ Proposed logical package layout (not files to be created yet):
 | pypinbridge/GPIO.py | RPi.GPIO-style module facade; delegates to one configured connection and tracks its own claims. |
 
 Module names and internal splits may be simplified during implementation.
-Do not require a specific Raspberry Pi library or board to import
-pypinbridge. Avoid a second connection opened by any service adapter.
+Do not require a specific Raspberry Pi library or board to import or use
+pypinbridge. The Arduino-facing API and native GPIO service share the same
+claim store and do not open separate connections. Avoid a second
+connection opened by any service adapter.
 
 ### 2.1 Dependency qualification
 
@@ -281,7 +288,9 @@ succeed without any guarantee about the controller's outputs.
 ## 5. Proposed public API
 
 Signatures and examples below are design sketches, not executable
-library code yet.
+library code yet. The Arduino-facing interface is independent of the
+RPi.GPIO facade and its configuration; a Python program may also call
+sketch-defined services through the same PinBridge connection.
 
 ### 5.1 Connection and native GPIO
 
@@ -305,7 +314,7 @@ with PinBridge(port="/dev/ttyUSB0") as bridge:
 Proposed PinBridge constructor stores configuration only;
 `connect()` opens/handshakes and `__enter__` calls it.
 `close()`, `reconnect()`, `device_info`, `application_info`,
-`services()`, `service(...)`, `gpio` and connection state are
+`services()`, `service(...)`, `gpio`, `arduino` and connection state are
 public. Native gpio has `pins(refresh=False)`, `setup(pin, mode,
 initial=None)`, `read(pin)`, `write(pin, value)`,
 `analog_read(pin)`, `pwm(pin, duty)`, `release(pin)`,
@@ -316,9 +325,47 @@ Use typed descriptors for discovery; labels are descriptive rather
 than alternate identifiers for a physical pin.
 
 For explicit application-only connection, allow GPIO discovery to be
-disabled and lazily require it when accessing bridge.gpio.
+disabled and lazily require it when accessing bridge.gpio or bridge.arduino.
 
-### 5.2 Compatibility facade
+### 5.2 Arduino-facing API
+
+A normal Python program can control an Arduino directly, without BCM or
+BOARD numbering or a Raspberry Pi GPIO configuration. For example, on
+Windows with a Nano attached to COM3:
+
+```python
+from pypinbridge import PinBridge, Mode
+
+with PinBridge(port="COM3") as bridge:
+    arduino = bridge.arduino
+    arduino.pinMode("D2", Mode.OUTPUT, initial=0)
+    arduino.digitalWrite("D2", 1)
+    arduino.pinMode("A0", Mode.INPUT)
+    value = arduino.analogRead("A0")
+    arduino.pinMode(3, Mode.OUTPUT)
+    arduino.analogWrite(3, 127)
+    arduino.cleanup()
+```
+
+The same API works with an appropriate port name on Linux/macOS.
+The proposed `bridge.arduino` property provides an Arduino-facing view
+of `bridge.gpio`, with `pinMode`, `digitalRead`, `digitalWrite`,
+`analogRead`, `analogWrite`, `release`, `cleanup` and `reset`.
+Expose the same Mode enum (INPUT, INPUT_PULLUP, OUTPUT); digital levels
+are integer 0/1. Translate Arduino-style calls to native logical GPIO
+operations rather than implementing a second state machine. Numeric pins
+are logical IDs; exact, unique live descriptor labels also resolve to
+those IDs. Both forms share a claim record. Do not assume the native
+Arduino core constant is a universally valid logical ID. No Pi mapping
+or preconfigured Pi-compatible profile is needed for direct access using verified GPIO
+service semantics and discovered capabilities.
+
+As with the native API, pinMode is explicit; an ADC-only input needs no
+pinMode, and analogWrite means hardware PWM duty 0–255, not arbitrary
+frequency, software PWM or true analogue DAC output. The Arduino-facing
+view and native GPIO API have the same ownership/cleanup scope.
+
+### 5.3 Compatibility facade
 
 After external configuration, ordinary supported applications use:
 
@@ -346,7 +393,7 @@ features fail explicitly and never import native RPi.GPIO.
 Constants are facade-level symbols; translate to protocol enums
 instead of sending their numeric values directly.
 
-### 5.3 Generic application service
+### 5.4 Generic application service
 
 ```python
 with PinBridge(port="/dev/ttyUSB0", discover_gpio=False) as bridge:
@@ -357,6 +404,16 @@ with PinBridge(port="/dev/ttyUSB0", discover_gpio=False) as bridge:
 ```
 
 The example contract is hypothetical, not a built-in firmware service.
+The Arduino sketch registers its service descriptor and handlers before
+begin(), and calls update() regularly. This is communication with the
+running sketch, independent of its GPIO functions: the application defines
+which commands, data and results it exposes. The same bridge may use
+bridge.arduino or bridge.gpio and bridge.service(...) in any order while
+READY, without a second serial port or session. For example, host GPIO
+commands can coexist with requests for a sketch's sensor reading or
+configuration parameter. Neither interface sends unframed Serial text,
+executes arbitrary sketch code, or offers unsolicited events in v1.
+
 Resolve a discovered name and required major version, optionally minimum
 known minor version and explicit group. Do not select arbitrarily among
 multiple candidates. For a newer minor use only known commands and
@@ -468,15 +525,18 @@ No silent fallback or default return value such as 0 for a failed read.
    reserved/unknown pins, logical IDs differing from enumeration index,
    ADC-only pins, PWM endpoints and cancellation, ordinary grouped
    errors, partial failures and distinction between RELEASE and RESET.
-5. **Profile and compatibility.** Test the complete default map in
-   BCM/BOARD modes, custom maps, aliases, invalid physical pins,
+5. **Arduino-facing API, profile and compatibility.** Test that Arduino
+   method names and exact descriptor labels delegate to the same native
+   logical IDs and claim store without a Pi map. Test the complete default
+   map in BCM/BOARD modes, custom maps, aliases, invalid physical pins,
    dynamically reserved pins, mismatched profiles, facade cleanup and
    connection sharing, unsupported operations and multi-channel
    partial success. Prove no native GPIO access even when serial fails.
 6. **Custom services.** Test name/version resolution, ambiguous groups,
    generic flat scalar types, reserved keys, grouped errors from a
    different group, oversized/malformed handler responses, and shared
-   GPIO/service engine lock and token.
+   GPIO/service engine lock and token. Demonstrate a sketch-defined service
+   alongside direct Arduino-facing GPIO operations on one connection.
 7. **Packaging and integration.** Install in a clean virtual environment,
    verify import without hardware; document configuration, API, errors,
    examples, version support, and run hardware-independent tests on
@@ -505,7 +565,7 @@ PinBridge responsibility.
   exact libraries; confirm negotiated size behaviour with the Nano.
 - Confirm TOML format, config discovery rules/default paths, and
   the proposed request/startup/discovery deadlines.
-- Confirm native logical API signatures, supported RPi.GPIO subset
+- Confirm native logical and Arduino-facing API signatures, supported RPi.GPIO subset
   (especially sequence arguments), default mapping and facade lifecycle.
 - Confirm initial hardware test scope and whether to support explicitly
   supplied profile definitions in the first release or defer that
