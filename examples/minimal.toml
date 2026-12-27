@@ -1,0 +1,20 @@
+# Example for PinBridge examples/minimal (change port to your board's port).
+# This is an application-specific mapping, not an Arduino pinout.
+[connection]
+port = "COM3"
+baudrate = 115200
+
+[device]
+app = "Minimal"
+appver = "1.0.0"
+
+[gpio.bcm_to_resource."17"]
+name = "switch"
+kind = "fixed-input"
+pull = "up"
+cleanup = "local-only"
+
+[gpio.bcm_to_resource."18"]
+name = "led"
+kind = "fixed-output"
+cleanup = "local-only"

@@ -1,6 +1,7 @@
 # PyPinBridge — Proposed Architecture
 
-**Status:** Design proposal; no Python implementation yet.
+**Status:** Original design baseline; initial implementation is in the
+repository. See [README.md](../README.md) for usage and verification status.
 
 See [REQUIREMENTS.md](REQUIREMENTS.md) for scope and acceptance criteria,
 and [PROTOCOL_REVIEW.md](PROTOCOL_REVIEW.md) for the reviewed firmware
@@ -57,7 +58,8 @@ on PyPI.
                     PinBridge sketch
 ```
 
-Proposed logical package layout (not files to be created yet):
+Original proposed logical package layout (the implementation consolidates
+some of these responsibilities):
 
 | Module | Responsibility |
 |---|---|
@@ -83,6 +85,15 @@ connection opened by any service adapter.
 
 ### 2.1 Dependency qualification
 
+Implementation choice: stock smpclient 7.5.0 / smp 4.3.0 with the
+qualified cbor2, pydantic and pyserial versions. See the
+[independent qualification](../tests/smpclient/README.md). The client
+adapts the stock request/response model API to validate raw responses
+strictly, without reproducing SMP framing, CRC or serial transport.
+The initial implementation fails closed on corrupt or nonmatching
+responses; dependency-internal receive buffering and timing are not
+reimplemented. The following is the original qualification plan.
+
 Evaluate smpclient (identified in the PinBridge conformance design) and
 its actual dependencies against the reviewed firmware, including:
 
@@ -105,9 +116,9 @@ transaction/service layer. If qualification fails, propose a small
 standards-based serial adapter using pyserial and a qualified CBOR codec
 (e.g. cbor2 plus strict validation if required), retaining the same
 internal interfaces and independent fixtures. Do not select a dependency
-merely because its API appears convenient. Exact versions and the final
-dependency choice remain open until the interoperability test. No
-third-party implementation has been qualified in this design review.
+merely because its API appears convenient. The exact dependency versions
+were initially left open until testing; the qualification outcome is
+recorded above.
 
 ## 3. Transport interface and transaction engine
 
@@ -307,9 +318,10 @@ close can succeed without any guarantee about resource state.
 
 ## 5. Proposed public API
 
-Signatures and examples below are design sketches, not executable
-library code yet. The Arduino-facing interface is independent of the
-RPi.GPIO facade and its configuration; a Python program may also call
+Signatures and examples below describe the public API design; see the
+README for the implemented interfaces and examples. The Arduino-facing
+interface is independent of the RPi.GPIO facade and its configuration;
+a Python program may also call
 sketch-defined services through the same PinBridge connection.
 
 ### 5.1 Connection and native resources
@@ -654,5 +666,5 @@ PinBridge responsibility.
   policy and facade lifecycle. No implicit default Nano mapping.
 - Confirm initial hardware fixture and test scope.
 
-No source code, dependency pins, build artefacts or tests are introduced
-at this stage.
+The original decisions above are retained for design history. The initial
+implementation and qualified dependencies are documented in the README.

@@ -1,6 +1,7 @@
 # PyPinBridge — Protocol and Firmware Review
 
-**Status:** Source review; interoperability and hardware tests pending.
+**Status:** Historical source review. Subsequent independent interoperability
+qualification is recorded in [tests/smpclient/README.md](../tests/smpclient/README.md).
 
 ## 1. Reviewed baseline
 

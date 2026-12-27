@@ -3,7 +3,7 @@
 Python client library for [PinBridge](https://github.com/topquark22/PinBridge),
 a lightweight SMP-compatible embedded service controller.
 
-PyPinBridge is intended to provide a platform-independent Arduino-facing
+PyPinBridge provides a platform-independent Arduino-facing
 resource API over USB serial. The Arduino sketch explicitly registers
 named GPIO resources and callable methods; no physical pin is exposed
 implicitly. Custom SMP services remain available. A supported subset of
@@ -12,6 +12,127 @@ names. Neither interface uses native Raspberry Pi GPIO.
 
 Targets PinBridge private GPIO/metadata contracts v2.0 and named method
 contract v1.0 (SMP v2). The earlier numeric-pin contract is not supported.
+
+## Installation
+
+Python 3.11 or later is required. From the repository checkout, install
+the library into a virtual environment:
+
+```sh
+python -m pip install -e .
+```
+
+On Windows, use native Windows Python, not Cygwin Python. The initial
+qualified dependency versions are smpclient 7.5.0, smp 4.3.0, cbor2 6.3.0,
+pydantic 2.13.4 and pyserial 3.5. Installation adds these automatically.
+
+## Native and Arduino-facing API
+
+Upload PinBridge's `examples/minimal` sketch and close Arduino Serial
+Monitor. Select the actual port explicitly:
+
+```python
+from pypinbridge import PinBridge
+
+with PinBridge(port="COM3") as bridge:
+    print(bridge.device_info, bridge.application_info)
+    print(bridge.gpio.resources())
+    bridge.arduino.digitalWrite("led", bridge.arduino.digitalRead("switch"))
+```
+
+The Minimal sketch owns the hardware. Its switch and LED are fixed
+resources, so no pinMode is needed. Use `bridge.gpio` for native named
+`setup`, `read`, `write`, `analog_read`, `pwm`, `release` and
+`cleanup(names)`, or `bridge.arduino` for Arduino-style `pinMode`,
+`digitalRead`, `digitalWrite`, `analogRead`, `analogWrite`,
+`release` and `cleanup(names)`. Names are exact registered strings,
+not pin numbers. Configurable resources accept `Mode.INPUT`,
+`Mode.INPUT_PULLUP` or `Mode.OUTPUT` where supported.
+
+Opening a serial port may reset some boards; boot_delay defaults to
+2 seconds. The request, startup and discovery timeouts default to 0.5,
+5 and 10 seconds, respectively. The client reports both the advertised
+packet size and effective request limit in `bridge.capacity` (128/124
+bytes for the classic Nano with smpclient Auto mode).
+
+## RPi.GPIO-compatible API
+
+Edit [examples/minimal.toml](examples/minimal.toml) to select your port and
+the mapping for your sketch. BCM 17 maps to "switch" and BCM 18 to "led";
+these are examples, not default pins.
+
+```python
+import pypinbridge.GPIO as GPIO
+
+GPIO.configure(config="examples/minimal.toml")
+GPIO.setmode(GPIO.BCM)
+try:
+    GPIO.setup(17, GPIO.IN, pull_up_down=GPIO.PUD_UP)
+    GPIO.setup(18, GPIO.OUT)
+    GPIO.output(18, GPIO.input(17))
+    GPIO.cleanup()
+finally:
+    GPIO.close()
+```
+
+Use BOARD 11 and 12 with GPIO.BOARD for the same example.
+The facade supports scalar channels, lists/tuples for setup, output and
+cleanup, and scalar broadcast or per-channel value sequences. All selected
+channels are locally validated before callback dispatch; a remote
+failure can leave a partially completed batch. Fixed-function setup does
+not send MODE. PUD_DOWN, edge events and RPi.GPIO PWM/frequency APIs are
+not supported. The facade never accesses host GPIO.
+
+Configuration can also be selected with the PYPINBRIDGE_CONFIG environment
+variable; explicit constructor arguments override file settings.
+The mapping must identify the expected sketch application and version,
+unique resource names, fixed or configurable semantics and an explicit
+local-only or release cleanup policy. No port is guessed by default.
+Use `GPIO.configure(client)` to share a configured PinBridge instance.
+
+## Communicating with the sketch
+
+For PinBridge's `examples/named_methods` sketch:
+
+```python
+from pypinbridge import PinBridge
+
+with PinBridge(port="COM3", expected_app="ThresholdDemo",
+               expected_appver="1.0.0") as bridge:
+    print(bridge.methods())
+    bridge.call("setThreshold", {"value": 42})
+    print(bridge.call("getThreshold")["value"])
+```
+
+Discovery does not invoke methods or reveal their argument schemas.
+Specify the expected application identity and version before calling a
+method (or explicitly confirm them with `bridge.expect_application`
+after inspecting metadata). Named methods select the registered read or
+write operation automatically.
+
+A separately registered custom SMP group is accessed with
+`bridge.service("org.example.temperature", major=1)` (a hypothetical
+contract), followed by `service.read(command, arguments)` or
+`service.write(command, arguments)`. Specify group if the contract is
+ambiguous. Use only documented commands and flat scalar arguments.
+Both APIs use the same connection as GPIO and return result dictionaries.
+
+## Lifetime and errors
+
+`PinBridge(...)` stores configuration, `connect()` opens and discovers
+the sketch, and `close()` closes the serial connection. Context-manager
+exit closes only: it does not release or turn off outputs. A fresh
+session does not reset provider state. RELEASE and compatibility cleanup
+are explicit, application-specific operations.
+
+Requests serialize across threads. Errors subclass `PinBridgeError`;
+remote errors preserve numeric codes and request context. An ambiguous
+reply, timeout, disconnect or stale session blocks further ordinary calls
+until explicit `reconnect()`. Prior service handles and GPIO setup
+bindings become stale; never assume an output was restored or stopped.
+No dispatched mutation is automatically retried. A native mutation or
+application callback can invalidate facade setup knowledge; perform
+setup again before issuing new facade operations.
 
 ## Design
 
@@ -22,13 +143,14 @@ contract v1.0 (SMP v2). The earlier numeric-pin contract is not supported.
 ## Tests
 
 - [SMP client interoperability and physical Nano smoke test](tests/smpclient/README.md)
-- [Built-in LED blink test](tests/blink.py)
+- [Built-in LED blink test using the public client](tests/blink.py)
+- [Deterministic client tests](tests/test_client.py)
+- [Native controller integration tests](tests/test_native.py)
 
 ### Hardware blink test
 
 Upload PinBridge's `examples/minimal` or `examples/basic_gpio` sketch, and
-close the Arduino Serial Monitor. With the test dependencies installed
-(`python -m pip install -r tests/smpclient/requirements.txt`), run:
+close the Arduino Serial Monitor. With PyPinBridge installed, run:
 
 ```sh
 python tests/blink.py --port COM3
@@ -37,8 +159,36 @@ python tests/blink.py --port COM3
 Use the actual serial port (e.g. `/dev/ttyUSB0` on Linux). On Windows,
 use native Windows Python rather than Cygwin Python. The test discovers
 the registered `led` resource, then blinks it five times with a half-second
-interval and leaves it off. Use `--count` and `--interval` to customize.
+interval and leaves it off on successful completion. Use `--count` and
+`--interval` to customize. The script attempts to turn the LED off on
+interruption while the session remains usable.
 This establishes a new PinBridge session and intentionally writes to the
 LED; confirm the physical blinks in addition to the reported SMP success.
 
-Status: design and interoperability tests; no Python client implementation yet.
+### Automated tests
+
+```sh
+python -m pip install -e ".[test]"
+python -m pytest
+bash tests/run-native.sh /path/to/PinBridge /path/to/tinycbor
+bash tests/smpclient/run.sh /path/to/PinBridge /path/to/tinycbor
+```
+
+The first pytest run needs no physical hardware. The native tests require
+a separate PinBridge checkout and compatible TinyCBOR source (Linux/Unix
+PTY, C/C++ compiler). The low-level interoperability suite remains an
+independent reference.
+
+**Status:** Initial implementation (0.1.0). The independent smpclient tests
+and physical LED test preceded this implementation; the public client has
+been verified against the native C++ controller. Run the high-level
+hardware test on the actual Nano to complete that acceptance step.
+Windows and macOS library execution have not yet been independently tested.
+
+The implementation delegates transport and SMP transaction handling to
+smpclient. It verifies complete returned envelopes and bounded CBOR
+payloads, and treats a corrupt or nonmatching response as a fault rather
+than implementing a second serial recovery scanner. Internal buffering,
+fragment recovery and per-write timing before a complete packet is
+returned are those of the pinned serial dependency. This is not a
+hard-real-time or hostile-serial-peer security guarantee.

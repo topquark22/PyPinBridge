@@ -1,6 +1,7 @@
 # PyPinBridge — Requirements
 
-**Status:** Proposed, for review before implementation.
+**Status:** Requirements baseline for the initial implementation; see
+[README.md](../README.md) for current verification status.
 
 ## 1. Purpose and scope
 
