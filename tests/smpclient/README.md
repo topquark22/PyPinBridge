@@ -138,6 +138,49 @@ may pulse briefly when a command is exchanged; verify the L LED itself
 stays on/off as requested. A successful acknowledgement alone does not
 confirm physical LED operation.
 
+### Verify actual callback entry and pin readback
+
+If the direct blink test gets acknowledgements but the L LED does not hold
+its state, upload the standalone
+[led_diagnostic sketch](led_diagnostic/led_diagnostic.ino) to the Nano.
+It uses only PinBridge and the standard Arduino API (not GPIOUtils).
+The sketch registers a writable "led" and a read-only "ledStatus" method.
+The WRITE callback increments a counter at entry, records the requested
+value and callback millis(), performs digitalWrite(LED_BUILTIN, ...), then
+samples digitalRead(LED_BUILTIN). The status method also samples the pin
+at query time. It never writes to the pin and uses no unframed Serial
+logging.
+
+Close the Serial Monitor and run from the PyPinBridge checkout:
+
+```sh
+python tests/smpclient/led_diagnostic.py --port COM3 --count 3 --interval 5
+```
+
+This script uses only smpclient, checks the diagnostic sketch's application
+identity and method contract before issuing writes, and queries ledStatus
+immediately after each WRITE and again after the hold interval. Expected
+output starts with writes=0 on a freshly reset board and increments by
+exactly one for each acknowledged WRITE. The requested, after (immediate
+readback) and level (current readback) fields should agree. The pin field
+reports the compiled LED_BUILTIN number (13 on the classic Nano).
+last_ms changes only on WRITE; now_ms records the query time.
+
+- Unchanged write counter: the expected callback entry was not observed.
+- Counter increments but after differs: the callback executed, yet the
+  Arduino pin readback did not match the requested logic level.
+- After matches but level later differs: the pin level changed between
+  the samples or the sampled level is otherwise inconsistent.
+- Both samples match but the visible LED does not hold: investigate
+  the board's LED/pin wiring and indicator identity. Sampled pin logic
+  does not prove continuous voltage between samples or LED illumination.
+
+The diagnostic passed a native mock of the actual C++ controller and
+sketch, including a forced stuck-low pin fault; AVR compilation and
+physical Nano results remain unverified. Do not treat a successful
+serial acknowledgement or a brief serial-indicator flash as confirmation
+of physical GPIO operation.
+
 ## Implications for PyPinBridge
 
 Use smpclient for SMP and serial transport, with the pinned versions as
