@@ -14,6 +14,18 @@ from .errors import ConfigurationError
 
 @dataclass(frozen=True)
 class MappingEntry:
+    """Describe the mapping from a BCM channel to one registered resource.
+
+    Args:
+        name: Case-sensitive resource name registered by the sketch.
+        kind: "fixed-input", "fixed-output" or "configurable".
+        cleanup: "local-only" to remove only the binding, or "release"
+            to invoke the sketch's RELEASE callback.
+        pull: Required for fixed-input ("off" or "up"); otherwise None.
+
+    Immutable; invalid fields raise ConfigurationError.
+    """
+
     name: str
     kind: str
     cleanup: str
@@ -34,6 +46,19 @@ class MappingEntry:
 
 @dataclass(frozen=True)
 class ConnectionSettings:
+    """Hold immutable serial connection settings and host discovery limits.
+
+    port is required; baudrate must be a positive integer (default
+    115200). request_timeout, startup_timeout and discovery_timeout are
+    positive finite seconds; boot_delay is nonnegative and smaller than
+    startup_timeout. Defaults are 0.5, 5, 10 and 2 seconds respectively.
+
+    max_packet_size is 64-65533 bytes (default 4096); max_groups is
+    3-65535 (default 256); max_resources and max_methods are 1-255
+    (default 255). Limits are host bounds, not controller guarantees.
+    Invalid settings raise ConfigurationError.
+    """
+
     port: str
     baudrate: int = 115200
     request_timeout: float = 0.5
@@ -65,6 +90,13 @@ class ConnectionSettings:
 
 
 def parse_mapping(entries):
+    """Validate BCM channel mappings and return an immutable mapping.
+
+    Accept integer channels 0-27 (or decimal string keys), with unique
+    resource names and MappingEntry or equivalent mapping values.
+    None returns an empty mapping. Raises ConfigurationError for
+    invalid entries.
+    """
     if entries is None:
         return MappingProxyType({})
     if not isinstance(entries, Mapping):
@@ -96,7 +128,13 @@ def _table(config, key):
 
 
 def load_settings(config, overrides, expected_app, expected_appver, mapping):
-    """Explicit parameters override a selected TOML file, then defaults."""
+    """Resolve explicit settings, selected TOML configuration and defaults.
+
+    Return (ConnectionSettings, app, appver, read-only BCM mapping).
+    Non-None overrides take precedence over file values. A mapping
+    requires both application identity and version. Invalid configuration
+    raises ConfigurationError.
+    """
     path = config if config is not None else os.environ.get("PYPINBRIDGE_CONFIG")
     contents = {}
     if path:
@@ -128,6 +166,10 @@ def load_settings(config, overrides, expected_app, expected_appver, mapping):
 
 
 def validate_application(app, appver):
+    """Require either two nonempty identity/version strings or two None values.
+
+    Raises ConfigurationError if only one is provided or either is invalid.
+    """
     if app is None and appver is None:
         return
     if (not isinstance(app, str) or not app or not isinstance(appver, str) or not appver):

@@ -28,7 +28,16 @@ if TYPE_CHECKING:
 
 
 class PinBridge:
-    """A single controller connection. Constructing an instance does not open I/O."""
+    """Manage one controller connection and its logical session.
+
+    Construction validates configuration without opening I/O. Operations
+    are synchronous and serialized. Discovered metadata and application
+    operations require a READY connection. Local validation errors raise
+    ConfigurationError; missing services, resources or capabilities raise
+    UnsupportedOperationError. Remote and communication failures raise
+    PinBridgeError subclasses. A communication or protocol fault may
+    require explicit reconnect; ordinary requests are never replayed.
+    """
 
     def __init__(self, port=None, *, config=None, baudrate=None,
                  request_timeout=None, startup_timeout=None, discovery_timeout=None,
@@ -36,6 +45,34 @@ class PinBridge:
                  max_resources=None, max_methods=None, expected_app=None,
                  expected_appver=None, mapping=None, discover_gpio=True,
                  discover_methods=True, transport_factory=None):
+        """Construct a client without opening the serial port.
+
+        Args:
+            port: Serial port name, such as COM3 or /dev/ttyUSB0.
+            config: TOML file path; otherwise use PYPINBRIDGE_CONFIG if set.
+            baudrate: Serial baud rate (default 115200).
+            request_timeout: Per-transaction timeout in seconds (default 0.5).
+            startup_timeout: Total startup budget in seconds (default 5).
+            discovery_timeout: Discovery budget in seconds (default 10).
+            boot_delay: Wait after opening serial, in seconds (default 2).
+            max_packet_size: Host packet limit in bytes (default 4096).
+            max_groups: Group discovery limit (default 256).
+            max_resources: GPIO discovery limit (default 255).
+            max_methods: Method discovery limit (default 255).
+            expected_app: Expected sketch identity, paired with expected_appver.
+            expected_appver: Exact expected sketch version.
+            mapping: BCM channel to MappingEntry (or equivalent dict) mapping.
+                Requires an expected application and version.
+            discover_gpio: Discover GPIO resources during connect (default True).
+                A mapping always requires discovery.
+            discover_methods: Discover named methods during connect (default True).
+            transport_factory: Optional callable accepting ConnectionSettings
+                and returning an SMP transport, for advanced use or testing.
+
+        Explicit non-None settings override TOML values, then defaults.
+        A port is required; an explicit mapping replaces the file mapping.
+        Raises ConfigurationError for invalid or missing configuration.
+        """
         overrides = dict(port=port, baudrate=baudrate, request_timeout=request_timeout,
                          startup_timeout=startup_timeout, discovery_timeout=discovery_timeout,
                          boot_delay=boot_delay, max_packet_size=max_packet_size,
@@ -66,19 +103,27 @@ class PinBridge:
 
     @property
     def state(self) -> ConnectionState:
+        """Return the current ConnectionState, even when disconnected."""
         with self._lock:
             return self._state
 
     @property
     def settings(self):
+        """Return the immutable ConnectionSettings used for the connection."""
         return self._settings
 
     @property
     def mapping(self):
+        """Return the read-only mapping from BCM channels to MappingEntry records."""
         return self._mapping
 
     @property
     def generation(self) -> int:
+        """Return the local session generation counter.
+
+        It increases after each successful new connection. Handles obtained
+        during an earlier generation are invalid after reconnect.
+        """
         with self._lock:
             return self._generation
 
@@ -104,23 +149,31 @@ class PinBridge:
 
     @property
     def device_info(self) -> DeviceInfo:
+        """Return the discovered architecture and firmware library version (DeviceInfo)."""
         with self._lock:
             self._ready()
             return self._device
 
     @property
     def application_info(self) -> ApplicationInfo:
+        """Return the discovered ApplicationInfo (sketch identity and version)."""
         with self._lock:
             self._ready()
             return self._application
 
     @property
     def capacity(self) -> PacketCapacity:
+        """Return the negotiated PacketCapacity, including effective packet limits."""
         with self._lock:
             self._ready()
             return self._engine.capacity
 
     def services(self) -> Mapping[int, ServiceInfo]:
+        """Return a read-only mapping of SMP group IDs to ServiceInfo records.
+
+        Includes standard SMP groups, built-in PinBridge services and
+        registered custom groups. Does not invoke application callbacks.
+        """
         with self._lock:
             self._ready()
             return MappingProxyType(dict(self._services))
@@ -171,7 +224,15 @@ class PinBridge:
             raise ConfigurationError("Connected sketch does not match the expected application/version")
 
     def expect_application(self, app, appver):
-        """Explicitly confirm an application contract after inspecting metadata."""
+        """Confirm the exact sketch contract before invoking named methods.
+
+        Args:
+            app: Expected application identity (nonempty string).
+            appver: Expected application version (nonempty string).
+
+        Raises ConfigurationError if metadata does not match or if this
+        would change the contract associated with a configured GPIO mapping.
+        """
         validate_application(app, appver)
         if app is None:
             raise ConfigurationError("Specify an application and version")
@@ -198,7 +259,15 @@ class PinBridge:
                 sleep(min(0.05, max(0, self._deadline - monotonic())))
 
     def connect(self) -> PinBridge:
-        """Open, synchronize, discover and establish a fresh session."""
+        """Open the transport, synchronize, discover and establish a session.
+
+        Return this client. Calling connect while READY is a no-op.
+        Opening serial may reset the board. Discovery validates the expected
+        application and mapping, and does not invoke application callbacks.
+        On startup or discovery failure, the connection is closed and the
+        error propagated. Use close or reconnect before opening again from
+        NEEDS_RESYNC.
+        """
         with self._lock:
             if self._state is ConnectionState.READY:
                 return self
@@ -327,6 +396,12 @@ class PinBridge:
 
     @property
     def gpio(self) -> NativeGPIO:
+        """Return the native named GPIO interface for the current session.
+
+        Discover the GPIO catalogue if needed. Raises
+        UnsupportedOperationError if the GPIO contract is unavailable.
+        Obtain a fresh handle after reconnect.
+        """
         from .native_gpio import NativeGPIO
         with self._operation():
             self._catalogue(64)
@@ -334,17 +409,48 @@ class PinBridge:
 
     @property
     def arduino(self) -> Arduino:
+        """Return the Arduino-style interface to the same named GPIO resources.
+
+        Uses registered resource names, not physical pin numbers. Obtain a
+        fresh handle after reconnect.
+        """
         from .arduino import Arduino
         return Arduino(self.gpio)
 
     def methods(self, refresh: bool = False) -> Mapping[str, MethodInfo]:
+        """Return a read-only mapping of registered names to MethodInfo records.
+
+        Set refresh to True to request the catalogue again; a change within
+        the same session is a ProtocolError. If the named method service
+        is absent, return an empty mapping. Discovery does not invoke methods.
+        """
         with self._operation():
             if 66 not in self._services:
                 return MappingProxyType({})
             return MappingProxyType(dict(self._catalogue(66, refresh)))
 
     def call(self, name: str, arguments: Mapping | None = None) -> dict:
-        """Invoke the operation declared by a registered method."""
+        """Invoke a named sketch method using its registered READ or WRITE operation.
+
+        Args:
+            name: Case-sensitive registered method name (1-24 ASCII characters),
+                starting with an alphanumeric and followed by alphanumerics,
+                underscores, periods or hyphens.
+            arguments: Optional flat mapping of up to 14 fields. Keys must be
+                1-24 printable non-space ASCII characters; sid, method, rc
+                and err are reserved. Values may be bool, int (-2**63 through
+                2**64-1), UTF-8 str or bytes. Packet limits may be stricter.
+
+        Returns:
+            A dictionary of application result fields (session token removed).
+
+        Requires an explicitly confirmed expected application and version.
+        Raises ConfigurationError for invalid arguments or identity,
+        UnsupportedOperationError for an unknown method or missing contract,
+        or PinBridgeError for a failed request. Even READ may have
+        application-defined side effects; existing Pi GPIO bindings may
+        be invalidated. Calls are not automatically replayed.
+        """
         name_arg(name)
         with self._operation():
             self._check_expected(required=True)
@@ -362,7 +468,18 @@ class PinBridge:
                 self._invalidate_bindings()
 
     def service(self, name: str, *, major: int, minor: int = 0, group: int | None = None) -> Service:
-        """Resolve a registered custom service by explicit contract/version."""
+        """Resolve a custom SMP service by its registered contract and version.
+
+        Args:
+            name: Exact service contract name.
+            major: Required major version (0-65535).
+            minor: Minimum minor version (0-65535; default 0).
+            group: Optional numeric group ID (256-65535) to disambiguate.
+
+        Return a Service handle tied to the current session. Raises
+        UnsupportedOperationError if there is no unique matching service.
+        Obtain a fresh handle after reconnect.
+        """
         from .services import Service
         if not isinstance(name, str) or not name:
             raise ConfigurationError("Expected a custom service contract name")
@@ -392,7 +509,12 @@ class PinBridge:
                 self._mutated(name)
 
     def close(self) -> None:
-        """Close transport only; never invoke a resource or application callback."""
+        """Close the transport and discard local session state.
+
+        Returns None. Safe to call when already closed. Does not invoke
+        RELEASE or any other application callback, or restore output states.
+        Raises ConnectionError if closing the transport fails.
+        """
         with self._lock:
             engine, self._engine = self._engine, None
             self._state = ConnectionState.CLOSED
@@ -404,7 +526,13 @@ class PinBridge:
                     raise ConnectionError("Could not close PinBridge transport") from None
 
     def reconnect(self, port: str | None = None) -> PinBridge:
-        """Explicitly discard the old session; never replay previous operations."""
+        """Close the old connection and establish a fresh session.
+
+        If port is supplied, use that serial port instead of the previous
+        one. Return this client. Old service handles are invalidated and
+        Pi GPIO setup must be repeated. Does not replay prior commands,
+        release resources or restore GPIO/application state.
+        """
         with self._lock:
             settings = replace(self._settings, port=port) if port is not None else self._settings
             self.close()
@@ -412,7 +540,9 @@ class PinBridge:
             return self.connect()
 
     def __enter__(self):
+        """Connect and return this client for use in a with statement."""
         return self.connect()
 
     def __exit__(self, exc_type, exc, traceback):
+        """Close the connection without suppressing an exception from the with block."""
         self.close()

@@ -5,6 +5,11 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class RequestContext:
+    """Identify an SMP request by group, command, operation and sequence.
+
+    Resource and method names are optional.
+    """
+
     group: int
     command: int
     operation: str
@@ -14,14 +19,26 @@ class RequestContext:
 
 
 class PinBridgeError(Exception):
+    """Base exception for PyPinBridge errors.
+
+    context optionally identifies the request. outcome_unknown indicates
+    that an operation may have executed even though its result is uncertain;
+    do not blindly repeat a failed write.
+    """
+
     def __init__(self, message, *, context=None, outcome_unknown=False):
+        """Store an error message, optional RequestContext and outcome uncertainty flag."""
         super().__init__(message)
         self.context = context
         self.outcome_unknown = outcome_unknown
 
 
 class ConfigurationError(PinBridgeError, ValueError):
-    """Invalid local configuration or argument; no request was sent."""
+    """Invalid configuration, application identity or argument.
+
+    The intended application callback was not dispatched, although
+    connection or discovery requests may already have taken place.
+    """
 
 
 class UnsupportedOperationError(PinBridgeError):
@@ -41,7 +58,14 @@ class ProtocolError(PinBridgeError):
 
 
 class ManagementError(PinBridgeError):
+    """Represent an SMP management-level error.
+
+    code (also rc) is the numeric error code; symbol is its recognized
+    name, or None. The operation's outcome is conservatively unknown.
+    """
+
     def __init__(self, code, *, context):
+        """Create an error with the management code and request context."""
         self.code = self.rc = code
         self.symbol = {
             3: "INVALID", 5: "NOT_FOUND", 7: "MESSAGE_SIZE",
@@ -53,7 +77,15 @@ class ManagementError(PinBridgeError):
 
 
 class ServiceError(PinBridgeError):
+    """Represent an SMP group-specific error, including application errors.
+
+    group (also error_group) identifies the service, code (also rc) is
+    the numeric error, and symbol is its recognized name or None.
+    The operation's outcome is conservatively unknown.
+    """
+
     def __init__(self, group, code, *, context):
+        """Create a service error for the group, error code and request context."""
         self.group = self.error_group = group
         self.code = self.rc = code
         self.symbol = {
@@ -73,8 +105,15 @@ class SessionLostError(ServiceError):
 
 
 class PartialOperationError(PinBridgeError):
-    """A sequential batch failed; completed lists acknowledged earlier items."""
+    """Report a failed sequential batch, with no rollback.
+
+    completed is a tuple of acknowledged earlier items; failed identifies
+    the failed item and cause is its original PinBridgeError. Subsequent
+    items were not attempted. Request context and outcome uncertainty
+    are inherited from cause.
+    """
     def __init__(self, completed, failed, cause):
+        """Record completed items, the failed item and the original PinBridgeError."""
         self.completed = tuple(completed)
         self.failed = failed
         self.cause = cause
