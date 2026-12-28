@@ -56,7 +56,7 @@ class Controller:
                     **({"end": True} if index == len(self.groups) - 1 else {})}
         if g == 65:
             if c == 0:
-                return {"arch": "AVR", "lib": "0.2.0"}
+                return {"arch": "AVR", "lib": "1.0.0"}
             if c == 1:
                 return {"app": self.application, "appver": "1.0"}
             if c == 2:

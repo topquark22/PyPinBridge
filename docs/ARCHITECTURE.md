@@ -2,7 +2,7 @@
 
 [Documentation index](README.md)
 
-This guide describes the implemented 0.1.0 library. The documents under
+This guide describes the implemented 1.0.0 library. The documents under
 [design/](../design/) contain the earlier requirements, protocol review
 and proposed architecture.
 

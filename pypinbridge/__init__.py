@@ -10,7 +10,7 @@ from .models import (ApplicationInfo, Capability, ConnectionState, DeviceInfo,
                      MethodInfo, MethodOperation, Mode, PacketCapacity, ServiceInfo,
                      ResourceInfo)
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"
 
 __all__ = [
     "PinBridge", "ConnectionSettings", "MappingEntry", "Mode", "Capability",

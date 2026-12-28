@@ -96,7 +96,7 @@ by the observed interoperability results.
 
 ## Physical Nano smoke test (Windows or Linux)
 
-Upload a PinBridge v0.2.0 sketch, such as examples/minimal,
+Upload a PinBridge v1.0.0 sketch, such as examples/minimal,
 examples/basic_gpio or examples/named_methods. Close Arduino Serial
 Monitor and any other program using the port. Install the test Python
 dependencies from the PyPinBridge checkout and run, substituting your
