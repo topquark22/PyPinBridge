@@ -1,14 +1,21 @@
 # PyPinBridge
 
-Python client library for [PinBridge](https://github.com/topquark22/PinBridge),
-a lightweight SMP-compatible embedded service controller.
+PyPinBridge is a platform-independent Python client for
+[PinBridge](https://github.com/topquark22/PinBridge), a lightweight framework
+for remote procedure calls (RPC) and discoverable embedded services.
 
-PyPinBridge provides a platform-independent Arduino-facing
-resource API over USB serial. The Arduino sketch explicitly registers
-named GPIO resources and callable methods; no physical pin is exposed
-implicitly. Custom SMP services remain available. A supported subset of
-the RPi.GPIO API maps BCM/BOARD channels to explicitly configured resource
-names. Neither interface uses native Raspberry Pi GPIO.
+Over USB serial, a Python program can invoke explicitly registered C++
+functions and object methods on a microcontroller, pass typed arguments
+and receive results in the same transaction. It can discover the sketch's
+methods, identify versioned custom services, query application state,
+change configuration or request application actions.
+
+Remote GPIO is one application of the framework. PyPinBridge also
+provides a native named-resource API, an Arduino-style API, and a
+supported subset of RPi.GPIO that maps BCM/BOARD channels to explicitly
+configured resource names. The Arduino sketch owns its hardware and
+application logic; no physical pin is exposed implicitly, and none of
+the interfaces access native Raspberry Pi GPIO.
 
 Targets PinBridge private GPIO/metadata contracts v2.0 and named method
 contract v1.0 (SMP v2). The earlier numeric-pin contract is not supported.
@@ -34,9 +41,62 @@ pydantic 2.13.4 and pyserial 3.5. Installation adds these automatically.
 Each example directory contains its Arduino sketch and Python client,
 along with usage instructions and any required configuration.
 
-- [named_methods](examples/named_methods/README.md) — read and write an application object.
+- [rpc](examples/rpc/README.md) — invoke a C++ function with arguments and receive its result.
+- [named_methods](examples/named_methods/README.md) — invoke methods of a C++ application object.
 - [pi_gpio](examples/pi_gpio/README.md) — RPi.GPIO-compatible switch and LED control.
-- [rpc](examples/rpc/README.md) — invoke a function with arguments and receive its result.
+
+## Communicating with the sketch
+
+### Remote procedure calls (RPC)
+
+Upload the paired [rpc sketch](examples/rpc/rpc.ino) and close Arduino
+Serial Monitor. The sketch exposes an ordinary C++ function that adds
+two integers. Invoke it from Python using the actual serial port:
+
+```python
+from pypinbridge import PinBridge
+
+with PinBridge(port="COM3", expected_app="RpcDemo",
+               expected_appver="1.0.0") as bridge:
+    result = bridge.call("add", {"a": 17, "b": 25})
+    print(result["result"])  # 42
+```
+
+The function runs on the Arduino, not on the host. PyPinBridge sends
+the typed arguments and returns the result dictionary from a single
+SMP method call. The same mechanism can expose application-specific
+operations, without involving GPIO at all.
+
+### Application object methods
+
+For the paired [named_methods sketch](examples/named_methods/named_methods.ino):
+
+```python
+from pypinbridge import PinBridge
+
+with PinBridge(port="COM3", expected_app="ThresholdDemo",
+               expected_appver="1.0.0") as bridge:
+    print(bridge.methods())
+    bridge.call("setThreshold", {"value": 42})
+    print(bridge.call("getThreshold")["value"])
+```
+
+Discovery does not invoke methods or reveal their argument schemas.
+Specify the expected application identity and version before calling a
+method (or explicitly confirm them with `bridge.expect_application`
+after inspecting metadata). Named methods select the registered read or
+write operation automatically.
+
+### Custom SMP services
+
+A separately registered custom SMP group is accessed with
+`bridge.service("org.example.temperature", major=1)` (a hypothetical
+contract), followed by `service.read(command, arguments)` or
+`service.write(command, arguments)`. Specify group if the contract is
+ambiguous. Use only documented commands and flat scalar arguments.
+Both APIs use the same connection as GPIO and return result dictionaries.
+See [Sketch services](docs/SKETCH_SERVICES.md) for contracts, argument
+and result types, service discovery and error handling.
 
 ## Native and Arduino-facing API
 
@@ -104,33 +164,6 @@ The mapping must identify the expected sketch application and version,
 unique resource names, fixed or configurable semantics and an explicit
 local-only or release cleanup policy. No port is guessed by default.
 Use `GPIO.configure(client)` to share a configured PinBridge instance.
-
-## Communicating with the sketch
-
-For the paired [named_methods sketch](examples/named_methods/named_methods.ino):
-
-```python
-from pypinbridge import PinBridge
-
-with PinBridge(port="COM3", expected_app="ThresholdDemo",
-               expected_appver="1.0.0") as bridge:
-    print(bridge.methods())
-    bridge.call("setThreshold", {"value": 42})
-    print(bridge.call("getThreshold")["value"])
-```
-
-Discovery does not invoke methods or reveal their argument schemas.
-Specify the expected application identity and version before calling a
-method (or explicitly confirm them with `bridge.expect_application`
-after inspecting metadata). Named methods select the registered read or
-write operation automatically.
-
-A separately registered custom SMP group is accessed with
-`bridge.service("org.example.temperature", major=1)` (a hypothetical
-contract), followed by `service.read(command, arguments)` or
-`service.write(command, arguments)`. Specify group if the contract is
-ambiguous. Use only documented commands and flat scalar arguments.
-Both APIs use the same connection as GPIO and return result dictionaries.
 
 ## Lifetime and errors
 
