@@ -17,7 +17,10 @@ Controller object: setThreshold and getThreshold. The
    Substitute the actual port (e.g. /dev/ttyUSB0 on Raspberry Pi).
 
 The script prints the method catalogue, sets the threshold and reads
-back 42. No additional wiring is required.
+back 42 using `bridge.rpc.setThreshold(value=42)` and
+`bridge.rpc.getThreshold()`. No additional wiring is required. The
+same methods can be invoked on an RPC-only client using
+`with RPC(port=..., app="ThresholdDemo", appver="1.0.0") as rpc:`.
 
 Application identity: ThresholdDemo, version 1.0.0.
 

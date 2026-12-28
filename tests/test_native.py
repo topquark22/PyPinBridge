@@ -6,7 +6,7 @@ import subprocess
 import pytest
 
 from pypinbridge import (Capability, ConfigurationError, ConnectionError, MappingEntry,
-                        Mode, PinBridge, ServiceError, UnsupportedOperationError)
+                        Mode, PinBridge, RPC, ServiceError, UnsupportedOperationError)
 from pypinbridge.GPIO import BOARD, BCM, IN, OUT, PUD_UP, GPIOFacade
 
 
@@ -97,6 +97,20 @@ def test_real_controller(port):
         with pytest.raises(ConnectionError):
             service.read(0)
         bridge.arduino.digitalWrite("led", 0)
+
+
+def test_rpc_interfaces(port):
+    with PinBridge(port, boot_delay=0, expected_app="InteropTest",
+                   expected_appver="1.0.0") as bridge:
+        assert bridge.rpc.setThreshold(value=17) == {}
+        assert bridge.rpc.getThreshold() == bridge.call("getThreshold") == {"value": 17}
+        with pytest.raises(ServiceError) as failure:
+            bridge.rpc.setThreshold(value=1024)
+        assert failure.value.group == 66 and failure.value.code == 256
+
+    with RPC(port, boot_delay=0, app="InteropTest", appver="1.0.0") as rpc:
+        assert rpc.setThreshold(value=25) == {}
+        assert rpc["getThreshold"]() == {"value": 25}
 
 
 def test_hardware_blink_script_via_native_fixture(port, capsys):

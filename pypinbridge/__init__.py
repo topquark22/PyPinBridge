@@ -9,11 +9,12 @@ from .errors import (ConfigurationError, ConnectionError, ManagementError,
 from .models import (ApplicationInfo, Capability, ConnectionState, DeviceInfo,
                      MethodInfo, MethodOperation, Mode, PacketCapacity, ServiceInfo,
                      ResourceInfo)
+from .rpc import RPC, RPCProxy
 
 __version__ = "1.0.0"
 
 __all__ = [
-    "PinBridge", "ConnectionSettings", "MappingEntry", "Mode", "Capability",
+    "PinBridge", "RPC", "RPCProxy", "ConnectionSettings", "MappingEntry", "Mode", "Capability",
     "MethodOperation", "ConnectionState", "DeviceInfo", "ApplicationInfo",
     "ServiceInfo", "ResourceInfo", "MethodInfo", "PacketCapacity", "PinBridgeError",
     "ConfigurationError", "ConnectionError", "RequestTimeoutError", "ProtocolError",

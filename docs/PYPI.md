@@ -30,11 +30,10 @@ The runtime dependencies are installed automatically.
 Running the matching RPC demonstration sketch on the microcontroller:
 
 ```python
-from pypinbridge import PinBridge
+from pypinbridge import RPC
 
-with PinBridge(port="COM3", expected_app="RpcDemo",
-               expected_appver="1.0.0") as bridge:
-    print(bridge.call("add", {"a": 17, "b": 25})["result"])
+with RPC(port="COM3", app="RpcDemo", appver="1.0.0") as rpc:
+    print(rpc.add(a=17, b=25)["result"])
 ```
 
 Replace COM3 with the actual serial port. The function runs on the

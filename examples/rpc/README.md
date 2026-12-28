@@ -45,12 +45,20 @@ before addition, so even on an AVR with 16-bit int, the sum cannot overflow.
 Malformed arguments return management error 3. The client also checks its
 command-line operands before connecting to the board.
 
-The essential Python call is:
+The RPC-only client opens one connection for the block and automatically
+closes it on exit:
 
 ```python
-result = bridge.call("add", {"a": 17, "b": 25})
-print(result["result"])
+from pypinbridge import RPC
+
+with RPC(port="COM3", app="RpcDemo", appver="1.0.0") as rpc:
+    result = rpc.add(a=17, b=25)
+    print(result["result"])
 ```
+
+With an existing PinBridge connection, the same call is
+`bridge.rpc.add(a=17, b=25)`. The explicit
+`bridge.call("add", {"a": 17, "b": 25})` form remains supported.
 
 The method is declared ServiceRead because it has no side effects.
 PyPinBridge discovers the method and chooses the SMP operation automatically.

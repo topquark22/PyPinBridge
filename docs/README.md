@@ -27,8 +27,10 @@ the same remote resources over SMP serial.
 - Use `bridge.arduino` for familiar Arduino-style function names.
 - Use `pypinbridge.GPIO` for a supported subset of RPi.GPIO, with an
   explicit mapping from Pi channel numbers to sketch resource names.
-- Use `bridge.call()` or `bridge.service()` to communicate with application
-  logic rather than manipulating GPIO.
+- Use `bridge.rpc` (or the dedicated `RPC` client) to call registered
+  sketch methods with keyword arguments. `bridge.call()` remains
+  available for explicit invocation; `bridge.service()` resolves custom
+  SMP services.
 
 These interfaces do not expose unregistered pins or access the host's
 native GPIO. They are not independent connections when attached to the

@@ -13,8 +13,8 @@ def main():
     with PinBridge(port=args.port, expected_app="ThresholdDemo",
                    expected_appver="1.0.0", discover_gpio=False) as bridge:
         print(bridge.methods())
-        bridge.call("setThreshold", {"value": args.threshold})
-        print(bridge.call("getThreshold")["value"])
+        bridge.rpc.setThreshold(value=args.threshold)
+        print(bridge.rpc.getThreshold()["value"])
 
 
 if __name__ == "__main__":

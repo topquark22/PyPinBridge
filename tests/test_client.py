@@ -9,7 +9,7 @@ from smp import header
 
 from pypinbridge import (Capability, ConfigurationError, ConnectionError,
                         ConnectionState, ManagementError, MappingEntry, Mode,
-                        PartialOperationError, PinBridge, ProtocolError, RequestTimeoutError,
+                        PartialOperationError, PinBridge, ProtocolError, RPC, RequestTimeoutError,
                         ServiceError, SessionLostError, UnsupportedOperationError)
 from pypinbridge.GPIO import BCM, BOARD, IN, OUT, PUD_UP, PUD_DOWN, GPIOFacade
 from pypinbridge._codec import decode_map
@@ -228,6 +228,166 @@ def test_named_methods_and_custom_service_without_gpio():
             with pytest.raises((ConfigurationError, UnsupportedOperationError)):
                 action()
         assert len(device.requests) == start
+
+
+def test_rpc_proxy_calls_and_arguments():
+    d = Controller()
+    d.methods += [("get-value", 1), ("class", 1)]
+    with bridge_for(d, expected_app="TestSketch", expected_appver="1.0") as b:
+        start = len(d.requests)
+        rpc = b.rpc
+        get = rpc.get
+        assert not hasattr(rpc, "__wrapped__")
+        assert len(d.requests) == start and not d.callbacks
+        assert rpc.set(value=42) == {}
+        assert get() == b.call("get") == {"value": 42}
+        assert rpc["set"](**{"value": 12}) == {}
+        assert rpc["get-value"]() == rpc["class"]() == {"value": 12}
+        requests = [(h.op, data) for h, data in d.requests[start:]]
+        assert [op for op, _ in requests] == [header.OP.WRITE, header.OP.READ,
+                                               header.OP.READ, header.OP.WRITE,
+                                               header.OP.READ, header.OP.READ]
+        assert all(data["sid"] == d.token for _, data in requests)
+        start = len(d.requests)
+        for action, error in ((lambda: rpc.set(1), TypeError),
+                              (lambda: rpc["bad name"](), ConfigurationError),
+                              (lambda: rpc.set(method="set"), ConfigurationError),
+                              (lambda: rpc.set(value=[]), ConfigurationError),
+                              (lambda: rpc.set(value=1 << 64), ConfigurationError),
+                              (lambda: rpc.unknown(), UnsupportedOperationError)):
+            with pytest.raises(error):
+                action()
+        assert len(d.requests) == start
+
+
+def test_rpc_proxy_identity_and_stale_handles():
+    d = Controller()
+    b = bridge_for(d)
+    with pytest.raises(ConnectionError):
+        _ = b.rpc
+    with b:
+        rpc = b.rpc
+        saved = rpc.set
+        with pytest.raises(ConfigurationError):
+            saved(value=4)
+        assert not d.callbacks
+        b.expect_application("TestSketch", "1.0")
+        assert saved(value=4) == {}
+        b.reconnect()
+        start = len(d.requests)
+        for action in (lambda: rpc.get(), lambda: saved(value=0)):
+            with pytest.raises(ConnectionError):
+                action()
+        assert len(d.requests) == start and b.state is ConnectionState.READY
+        fresh = b.rpc
+        assert fresh.get() == {"value": 4}
+    with pytest.raises(ConnectionError):
+        fresh.get()
+
+
+def test_rpc_proxy_missing_method_service():
+    d = Controller((0, 10, 65))
+    with bridge_for(d, expected_app="TestSketch", expected_appver="1.0") as b:
+        with pytest.raises(UnsupportedOperationError):
+            b.rpc.get()
+        assert not d.callbacks and b.state is ConnectionState.READY
+
+
+def test_rpc_proxy_preserves_failures_and_does_not_replay():
+    d = Controller()
+    with bridge_for(d, expected_app="TestSketch", expected_appver="1.0") as b:
+        rpc = b.rpc
+        d.override = lambda h, data, r, body: response_body(r, {"err": {"group": 66, "rc": 256}})
+        with pytest.raises(ServiceError) as failure:
+            rpc.set(value=5)
+        assert failure.value.code == 256 and failure.value.context.method == "set"
+        assert b.state is ConnectionState.READY
+
+        def drop(h, data, r, body):
+            raise TimeoutError()
+
+        d.override = drop
+        before = len(d.callbacks)
+        with pytest.raises(RequestTimeoutError) as failure:
+            rpc.set(value=9)
+        assert failure.value.outcome_unknown and failure.value.context.method == "set"
+        assert len(d.callbacks) == before + 1 and d.threshold == 9
+        assert b.state is ConnectionState.NEEDS_RESYNC
+        d.override = None
+        b.reconnect()
+        with pytest.raises(ConnectionError):
+            rpc.set(value=0)
+        assert len(d.callbacks) == before + 1
+        assert b.rpc.get() == {"value": 9}
+
+
+def test_rpc_proxy_invalidates_gpio_bindings():
+    d = Controller()
+    with bridge_for(d, expected_app="TestSketch", expected_appver="1.0",
+                    mapping=mapping()) as b:
+        facade = GPIOFacade()
+        facade.configure(b)
+        facade.setmode(BCM)
+        facade.setup(18, OUT)
+        b.rpc.set(value=7)
+        with pytest.raises(ConfigurationError):
+            facade.output(18, 1)
+        facade.setup(18, OUT)
+        facade.output(18, 1)
+        assert d.led == 1
+
+
+def test_dedicated_rpc_lifecycle():
+    d = Controller()
+    client = RPC("fake", app="TestSketch", appver="1.0",
+                 boot_delay=0, transport_factory=d.factory)
+    assert not d.opens
+    with client as rpc:
+        assert not any(h.group_id == 64 for h, _ in d.requests)
+        assert rpc.set(value=8) == {}
+        assert client.connect().get() == {"value": 8}
+        assert d.opens == 1
+    assert d.closes == 1
+    with pytest.raises(ConnectionError):
+        rpc.get()
+    with pytest.raises(RuntimeError):
+        with client as fresh:
+            assert fresh.get() == {"value": 8}
+            raise RuntimeError("application exception")
+    assert d.opens == d.closes == 2
+    with pytest.raises(ConnectionError):
+        rpc.get()
+    client.close()
+    assert d.closes == 2
+
+
+def test_dedicated_rpc_configuration(tmp_path, monkeypatch):
+    config = tmp_path / "rpc.toml"
+    config.write_text("""
+[connection]
+port = "configured"
+boot_delay = 0
+[device]
+app = "TestSketch"
+appver = "1.0"
+""")
+    monkeypatch.setenv("PYPINBRIDGE_CONFIG", str(config))
+    d = Controller()
+    with RPC(transport_factory=d.factory) as rpc:
+        assert rpc.set(value=3) == {}
+        assert rpc.get() == {"value": 3}
+    assert d.opens == d.closes == 1
+    with RPC(expected_app="TestSketch", expected_appver="1.0",
+             transport_factory=d.factory) as rpc:
+        assert rpc.get() == {"value": 3}
+    with pytest.raises(ConfigurationError):
+        RPC(app="TestSketch", expected_app="TestSketch")
+    with pytest.raises(ConfigurationError):
+        RPC(appver="1.0", expected_appver="1.0")
+    with pytest.raises(ConfigurationError):
+        with RPC(app="WrongSketch", transport_factory=d.factory):
+            pytest.fail("A mismatched application must not connect")
+    assert d.opens == d.closes == 3
 
 
 def test_ambiguous_and_optional_services():

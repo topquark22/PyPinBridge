@@ -94,6 +94,12 @@ The device table's `app` and `appver` identify the exact sketch contract
 expected. Both must be supplied together. In Python, use the corresponding
 `expected_app` and `expected_appver` keywords.
 
+For the RPC-only interface, `RPC(app=..., appver=...)` accepts the
+same identity using shorter keyword names. It also reads the same TOML
+configuration, so `with RPC() as rpc:` works when the port and identity
+are provided in the environment-selected file. See
+[Sketch services](SKETCH_SERVICES.md).
+
 The identity is verified on connection. A mapping requires an expected
 application and version. Named method calls also require explicit
 confirmation of identity before execution. If exploring a sketch without

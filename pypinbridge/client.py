@@ -24,6 +24,7 @@ from .models import (ApplicationInfo, Capability, ConnectionState, DeviceInfo,
 if TYPE_CHECKING:
     from .arduino import Arduino
     from .native_gpio import NativeGPIO
+    from .rpc import RPCProxy
     from .services import Service
 
 
@@ -416,6 +417,19 @@ class PinBridge:
         """
         from .arduino import Arduino
         return Arduino(self.gpio)
+
+    @property
+    def rpc(self) -> RPCProxy:
+        """Return a named-method proxy tied to the current session.
+
+        Invoke registered methods as rpc.method(**arguments), or use
+        rpc[name](**arguments) for arbitrary registered names. Calls use
+        the same identity checks, result dictionaries and exceptions as
+        call(). Obtain a fresh proxy after reconnect.
+        """
+        from .rpc import RPCProxy
+        with self._operation():
+            return RPCProxy(self, self._generation)
 
     def methods(self, refresh: bool = False) -> Mapping[str, MethodInfo]:
         """Return a read-only mapping of registered names to MethodInfo records.

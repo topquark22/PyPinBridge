@@ -121,7 +121,7 @@ The example reconnects only after a fault, then propagates the original
 exception if reconnection succeeds; it does not retry the write. In a
 real application, decide whether reconnecting is appropriate (opening
 serial can reset the board). Reconnect creates a fresh session without replaying commands or restoring old outputs. Acquire
-new native/Arduino and custom service handles; repeat required
+new native/Arduino, RPC and custom service handles; repeat required
 RPi.GPIO setup. If using the module facade alone, close it, then
 set the numbering mode and perform setup again. If sharing a bridge
 via GPIO.configure, reconnect that client and re-establish bindings.

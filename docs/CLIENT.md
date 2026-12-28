@@ -5,6 +5,9 @@
 The public entry point is `pypinbridge.PinBridge`. Each instance manages
 one serial connection, one discovered controller and one logical session.
 The API is synchronous and serializes operations across threads.
+For RPC-only programs, `pypinbridge.RPC` provides a context manager
+that owns a PinBridge instance and returns its named-method proxy;
+see [Sketch services](SKETCH_SERVICES.md).
 
 ## Creating and connecting
 
@@ -61,6 +64,7 @@ delay is two seconds. Discovery does not invoke GPIO or sketch callbacks.
 | `services()` | Read-only group ID to ServiceInfo mapping |
 | `gpio` | Native named GPIO interface |
 | `arduino` | Arduino-style interface wrapping native GPIO |
+| `rpc` | Session-bound named-method proxy, e.g. `bridge.rpc.getThreshold()` |
 | `methods(refresh=False)` | Read-only registered method catalogue |
 | `call(name, arguments=None)` | Invoke registered sketch method; return dictionary |
 | `expect_application(app, appver)` | Explicitly confirm exact sketch contract |
@@ -116,8 +120,8 @@ leave an operation's result unknown. The client will require explicit
 recovery rather than silently reissuing a write. When the application is
 ready to recover, call `bridge.reconnect()`, optionally with a new port.
 This rediscovers the configured controller and creates a new logical
-session; retrieve new GPIO and custom service handles and repeat any
-needed compatibility setup. Even if reconnect succeeds, it does not
+session; retrieve new GPIO, RPC and custom service handles and repeat
+any needed compatibility setup. Even if reconnect succeeds, it does not
 restore prior output values, modes or application state.
 
 Context-manager exit and close do not invoke RELEASE or any other

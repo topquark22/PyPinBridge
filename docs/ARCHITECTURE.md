@@ -28,7 +28,9 @@ Python application
 ```
 
 The public APIs use one client session and do not implement competing
-transport stacks. The Arduino view delegates directly to native GPIO.
+transport stacks. The RPC proxy delegates to PinBridge.call() within
+the bound connection generation; the RPC context manager owns an
+ordinary PinBridge instance. The Arduino view delegates directly to native GPIO.
 The RPi.GPIO facade translates BCM/BOARD channels through the explicit
 mapping; the sketch owns all actual pin assignments and state.
 
@@ -41,6 +43,7 @@ mapping; the sketch owns all actual pin assignments and state.
 | [native_gpio.py](../pypinbridge/native_gpio.py) | Named resource capability checks and native GPIO |
 | [arduino.py](../pypinbridge/arduino.py) | Arduino-style function names and constants |
 | [GPIO.py](../pypinbridge/GPIO.py) | RPi.GPIO compatibility and local setup bindings |
+| [rpc.py](../pypinbridge/rpc.py) | Named-method proxy and RPC-only connection lifecycle |
 | [services.py](../pypinbridge/services.py) | Resolved custom service handle |
 | [models.py](../pypinbridge/models.py) | Immutable discovery records and enums |
 | [errors.py](../pypinbridge/errors.py) | Public exception hierarchy and request context |

@@ -64,18 +64,20 @@ Serial Monitor. The sketch exposes an ordinary C++ function that adds
 two integers. Invoke it from Python using the actual serial port:
 
 ```python
-from pypinbridge import PinBridge
+from pypinbridge import RPC
 
-with PinBridge(port="COM3", expected_app="RpcDemo",
-               expected_appver="1.0.0") as bridge:
-    result = bridge.call("add", {"a": 17, "b": 25})
+with RPC(port="COM3", app="RpcDemo", appver="1.0.0") as rpc:
+    result = rpc.add(a=17, b=25)
     print(result["result"])  # 42
 ```
 
 The function runs on the Arduino, not on the host. PyPinBridge sends
 the typed arguments and returns the result dictionary from a single
 SMP method call. The same mechanism can expose application-specific
-operations, without involving GPIO at all.
+operations, without involving GPIO at all. The RPC context manager uses
+one connection for all calls in the block. An existing PinBridge client
+can use `bridge.rpc.add(a=17, b=25)`; the original explicit
+`bridge.call("add", {"a": 17, "b": 25})` API remains supported.
 
 ### Application object methods
 
@@ -87,8 +89,8 @@ from pypinbridge import PinBridge
 with PinBridge(port="COM3", expected_app="ThresholdDemo",
                expected_appver="1.0.0") as bridge:
     print(bridge.methods())
-    bridge.call("setThreshold", {"value": 42})
-    print(bridge.call("getThreshold")["value"])
+    bridge.rpc.setThreshold(value=42)
+    print(bridge.rpc.getThreshold()["value"])
 ```
 
 Discovery does not invoke methods or reveal their argument schemas.

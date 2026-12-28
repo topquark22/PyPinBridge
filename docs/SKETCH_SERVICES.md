@@ -22,8 +22,8 @@ with PinBridge(port="/dev/ttyUSB0", expected_app="ThresholdDemo",
                expected_appver="1.0.0") as bridge:
     for name, method in bridge.methods().items():
         print(name, method.ops)
-    bridge.call("setThreshold", {"value": 42})
-    result = bridge.call("getThreshold")
+    bridge.rpc.setThreshold(value=42)
+    result = bridge.rpc.getThreshold()
     print(result["value"])
 ```
 
@@ -38,10 +38,59 @@ For a single invocation with arguments and a return value, see the
 Arduino sketch and Python client. Its add method returns the sum of two
 signed integers in the same call.
 
+### Keyword-argument RPC interface
+
+Use `bridge.rpc` on an existing connection, including one shared with
+the GPIO interfaces. Attribute calls accept keyword arguments only and
+return the same result dictionary as `bridge.call()`. For example,
+`bridge.rpc.setThreshold(value=42)` is equivalent to
+`bridge.call("setThreshold", {"value": 42})`; a method that takes no
+arguments can be called as `bridge.rpc.getThreshold()`.
+
+For RPC-only programs, the `RPC` context manager owns the underlying
+PinBridge connection and defaults to disabling GPIO discovery:
+
+```python
+from pypinbridge import RPC
+
+with RPC(port="/dev/ttyUSB0", app="RpcDemo", appver="1.0.0") as rpc:
+    result = rpc.add(a=17, b=25)
+    print(result["result"])
+```
+
+`app` and `appver` are shorthand for `expected_app` and
+`expected_appver`. Other PinBridge options, including `config`, timeouts
+and transport settings, can be supplied as keywords. With the port
+and application identity specified in a TOML file selected by
+`PYPINBRIDGE_CONFIG`, the context can simply be `with RPC() as rpc:`.
+A GPIO mapping, if configured, still requires GPIO discovery.
+
+The context manager connects once on entry and closes on exit without
+releasing resources or invoking application callbacks. For explicit
+lifecycle management, construct `client = RPC(...)`, use
+`rpc = client.connect()`, and call `client.close()` in a finally block.
+Repeated connect calls while READY reuse the session; after a session
+fault, close and reconnect explicitly. Obtain a fresh RPC proxy (and
+fresh saved method callables) after closing and reconnecting.
+
+For protocol names not usable as ordinary Python attributes (e.g.
+"get-value" or "class"), use `rpc["get-value"]()`. Keyword argument
+names that cannot be written in Python syntax can be supplied with
+`**` and a dictionary. Looking up a callable does not invoke it, perform
+discovery or guarantee that a method exists. Unknown names raise
+UnsupportedOperationError on invocation. Inspect the catalogue using
+`bridge.methods()`, not hasattr or dir. All dynamic calls use the
+same validation, exceptions, session recovery and result maps as
+`bridge.call()`.
+
+### Explicit invocation and discovery
+
 `methods(refresh=False)` returns a read-only mapping from names to
 MethodInfo records. The ops field is a MethodOperation enum, READ (1)
 or WRITE (2). `call(name, arguments=None)` chooses the SMP operation
-from the registered declaration and returns a dictionary. Names are
+from the registered declaration and returns a dictionary. This API remains
+unchanged and is useful when the method name and arguments are determined
+programmatically. Names are
 case-sensitive with the same format as GPIO resource names.
 
 A catalogue reveals names and operation types, not argument schemas,
@@ -139,8 +188,8 @@ application state before deciding whether a call should be repeated.
 All methods, services and GPIO calls share the same connection. Since
 callbacks can change GPIO state, the facade's existing setup bindings
 may become invalid; set up the affected channels again before use.
-Custom service objects are tied to the session in which they were
-resolved. Obtain a fresh service after reconnect.
+Custom service objects and RPC proxies are tied to the session in which
+they were resolved. Obtain fresh handles after reconnect.
 
 See [Errors and recovery](ERRORS.md) for remote error handling, and
 the [PinBridge repository](https://github.com/topquark22/PinBridge)

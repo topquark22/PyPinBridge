@@ -2,7 +2,7 @@
 
 import argparse
 
-from pypinbridge import PinBridge
+from pypinbridge import RPC
 
 
 def main():
@@ -13,9 +13,8 @@ def main():
     args = parser.parse_args()
     if not (-32768 <= args.a <= 32767 and -32768 <= args.b <= 32767):
         parser.error("a and b must be signed 16-bit integers")
-    with PinBridge(port=args.port, expected_app="RpcDemo",
-                   expected_appver="1.0.0", discover_gpio=False) as bridge:
-        result = bridge.call("add", {"a": args.a, "b": args.b})
+    with RPC(port=args.port, app="RpcDemo", appver="1.0.0") as rpc:
+        result = rpc.add(a=args.a, b=args.b)
         print(f"{args.a} + {args.b} = {result['result']}")
 
 
