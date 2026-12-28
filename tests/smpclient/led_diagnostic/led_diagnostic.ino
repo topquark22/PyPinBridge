@@ -30,9 +30,8 @@ ServiceStatus ledStatus(const ServiceRequest& request,
   return ServiceStatus::ok();
 }
 
-static const ResourceDescriptor ledResource = {
-  "led", 0, nullptr, nullptr, writeLed, nullptr, nullptr, nullptr
-};
+static const ResourceDescriptor ledResource =
+  ResourceBuilder("led").write(writeLed).build();
 static const MethodDescriptor statusMethod = {"ledStatus", ServiceRead};
 
 void setup() {

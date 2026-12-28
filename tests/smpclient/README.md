@@ -144,6 +144,8 @@ If the direct blink test gets acknowledgements but the L LED does not hold
 its state, upload the standalone
 [led_diagnostic sketch](led_diagnostic/led_diagnostic.ino) to the Nano.
 It uses only PinBridge and the standard Arduino API (not GPIOUtils).
+To compile this sketch, use PinBridge from `main` or a later release
+containing `ResourceBuilder`; PinBridge 1.0.0 does not include it.
 The sketch registers a writable "led" and a read-only "ledStatus" method.
 The WRITE callback increments a counter at entry, records the requested
 value and callback millis(), performs digitalWrite(LED_BUILTIN, ...), then

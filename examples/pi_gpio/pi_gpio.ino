@@ -13,13 +13,11 @@ ResourceStatus writeLed(void*, bool value) {
   return ResourceStatus::Ok;
 }
 
-static const ResourceDescriptor switchResource = {
-  "switch", 0, nullptr, readSwitch, nullptr, nullptr, nullptr, nullptr
-};
+static const ResourceDescriptor switchResource =
+  ResourceBuilder("switch").read(readSwitch).build();
 
-static const ResourceDescriptor ledResource = {
-  "led", 0, nullptr, nullptr, writeLed, nullptr, nullptr, nullptr
-};
+static const ResourceDescriptor ledResource =
+  ResourceBuilder("led").write(writeLed).build();
 
 void setup() {
   pinMode(2, INPUT_PULLUP);
