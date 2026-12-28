@@ -23,7 +23,7 @@ from .models import (ApplicationInfo, Capability, ConnectionState, DeviceInfo,
 
 if TYPE_CHECKING:
     from .arduino import Arduino
-    from .gpio import NativeGPIO
+    from .native_gpio import NativeGPIO
     from .services import Service
 
 
@@ -327,7 +327,7 @@ class PinBridge:
 
     @property
     def gpio(self) -> NativeGPIO:
-        from .gpio import NativeGPIO
+        from .native_gpio import NativeGPIO
         with self._operation():
             self._catalogue(64)
             return NativeGPIO(self, self._generation)

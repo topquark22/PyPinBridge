@@ -38,7 +38,7 @@ mapping; the sketch owns all actual pin assignments and state.
 |---|---|
 | [client.py](../pypinbridge/client.py) | Synchronous connection, contract discovery, session and generation, serialized operations |
 | [config.py](../pypinbridge/config.py) | Immutable settings, TOML and mapping validation, BOARD translation |
-| [gpio.py](../pypinbridge/gpio.py) | Named resource capability checks and native GPIO |
+| [native_gpio.py](../pypinbridge/native_gpio.py) | Named resource capability checks and native GPIO |
 | [arduino.py](../pypinbridge/arduino.py) | Arduino-style function names and constants |
 | [GPIO.py](../pypinbridge/GPIO.py) | RPi.GPIO compatibility and local setup bindings |
 | [services.py](../pypinbridge/services.py) | Resolved custom service handle |

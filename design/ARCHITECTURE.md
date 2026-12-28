@@ -69,7 +69,7 @@ some of these responsibilities):
 | pypinbridge/_transport.py | Transport interface for complete SMP packets; serial adapter/device ownership, bounded I/O, fragment assembly. |
 | pypinbridge/models.py | Typed immutable DeviceInfo, ApplicationInfo, ServiceInfo, ResourceInfo, MethodInfo, capabilities and connection status. |
 | pypinbridge/errors.py | Stable public exception hierarchy, operation context and remote error codes. |
-| pypinbridge/gpio.py | Native named-resource GPIO service; declared capabilities and acknowledged operation observations, not remote ownership. |
+| pypinbridge/native_gpio.py | Native named-resource GPIO service; declared capabilities and acknowledged operation observations, not remote ownership. |
 | pypinbridge/arduino.py | Arduino-facing view of GPIO resource operations by exact registered name; familiar method names, no physical numbering dependency. |
 | pypinbridge/mapping.py | BCM/BOARD translation; explicit application-specific resource mapping and fixed-function/cleanup policies. |
 | pypinbridge/methods.py | Named method catalogue, operation selection, application contract and bounded argument/result handling. |
