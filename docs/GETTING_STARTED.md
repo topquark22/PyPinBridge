@@ -9,7 +9,7 @@ PinBridge-enabled sketch. Connect the Arduino to the host by USB serial.
 
 1. Install the [PinBridge library](https://github.com/topquark22/PinBridge)
    and its firmware dependencies as described in that repository.
-2. Upload the [Minimal example](https://github.com/topquark22/PinBridge/blob/main/examples/minimal/minimal.ino)
+2. Upload the [Minimal sketch](../examples/pi_gpio/pi_gpio.ino)
    using the correct Arduino board, processor/bootloader and serial port.
 3. Close Arduino Serial Monitor (and any other program using that port).
 

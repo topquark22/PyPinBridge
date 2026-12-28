@@ -29,10 +29,19 @@ On Windows, use native Windows Python, not Cygwin Python. The initial
 qualified dependency versions are smpclient 7.5.0, smp 4.3.0, cbor2 6.3.0,
 pydantic 2.13.4 and pyserial 3.5. Installation adds these automatically.
 
+## Examples
+
+Each example directory contains its Arduino sketch and Python client,
+along with usage instructions and any required configuration.
+
+- [named_methods](examples/named_methods/README.md) — read and write an application object.
+- [pi_gpio](examples/pi_gpio/README.md) — RPi.GPIO-compatible switch and LED control.
+- [rpc](examples/rpc/README.md) — invoke a function with arguments and receive its result.
+
 ## Native and Arduino-facing API
 
-Upload PinBridge's `examples/minimal` sketch and close Arduino Serial
-Monitor. Select the actual port explicitly:
+Upload [pi_gpio.ino](examples/pi_gpio/pi_gpio.ino) (the Minimal sketch)
+and close Arduino Serial Monitor. Select the actual port explicitly:
 
 ```python
 from pypinbridge import PinBridge
@@ -63,14 +72,14 @@ bytes for the classic Nano with smpclient Auto mode).
 See the [RPi.GPIO migration guide](docs/RPI_GPIO.md) for a minimal
 application example, configuration and compatibility limits.
 
-Edit [examples/minimal.toml](examples/minimal.toml) to select your port and
+Edit [examples/pi_gpio/minimal.toml](examples/pi_gpio/minimal.toml) to select your port and
 the mapping for your sketch. BCM 17 maps to "switch" and BCM 18 to "led";
 these are examples, not default pins.
 
 ```python
 import pypinbridge.GPIO as GPIO
 
-GPIO.configure(config="examples/minimal.toml")
+GPIO.configure(config="examples/pi_gpio/minimal.toml")
 GPIO.setmode(GPIO.BCM)
 try:
     GPIO.setup(17, GPIO.IN, pull_up_down=GPIO.PUD_UP)
@@ -98,7 +107,7 @@ Use `GPIO.configure(client)` to share a configured PinBridge instance.
 
 ## Communicating with the sketch
 
-For PinBridge's `examples/named_methods` sketch:
+For the paired [named_methods sketch](examples/named_methods/named_methods.ino):
 
 ```python
 from pypinbridge import PinBridge

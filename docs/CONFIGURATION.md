@@ -13,7 +13,7 @@ Arduino pin mapping or automatic selection of a controller.
 ```python
 from pypinbridge import PinBridge
 
-bridge = PinBridge(config="examples/minimal.toml", port="/dev/ttyUSB0")
+bridge = PinBridge(config="examples/pi_gpio/minimal.toml", port="/dev/ttyUSB0")
 ```
 
 Explicit non-None constructor arguments override selected TOML values.
@@ -27,7 +27,7 @@ no serial port.
 ## TOML format
 
 The following is a complete mapping for the Minimal sketch, equivalent
-to [examples/minimal.toml](../examples/minimal.toml) with a Linux port:
+to [examples/pi_gpio/minimal.toml](../examples/pi_gpio/minimal.toml) with a Linux port:
 
 ```toml
 [connection]
@@ -156,13 +156,13 @@ require or use the Pi mapping.
 In bash:
 
 ```sh
-export PYPINBRIDGE_CONFIG="$PWD/examples/minimal.toml"
+export PYPINBRIDGE_CONFIG="$PWD/examples/pi_gpio/minimal.toml"
 ```
 
 In PowerShell:
 
 ```powershell
-$env:PYPINBRIDGE_CONFIG = "$PWD\examples\minimal.toml"
+$env:PYPINBRIDGE_CONFIG = "$PWD\examples\pi_gpio\minimal.toml"
 ```
 
 Edit the example to select the actual port before running your program.

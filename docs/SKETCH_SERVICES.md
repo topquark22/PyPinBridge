@@ -10,7 +10,7 @@ every callable operation.
 
 ## Named methods
 
-PinBridge's [named_methods example](https://github.com/topquark22/PinBridge/tree/main/examples/named_methods)
+The paired [named_methods Arduino sketch](../examples/named_methods/named_methods.ino)
 registers the application ThresholdDemo, version 1.0.0. It exposes a
 write method setThreshold accepting an integer value from 0 to 1023,
 and a read method getThreshold reporting the current value.
@@ -27,10 +27,10 @@ with PinBridge(port="/dev/ttyUSB0", expected_app="ThresholdDemo",
     print(result["value"])
 ```
 
-The repository also includes [examples/named_methods.py](../examples/named_methods.py):
+The matching [Python client](../examples/named_methods/named_methods.py) can be run as follows:
 
 ```sh
-python examples/named_methods.py --port /dev/ttyUSB0 --threshold 42
+python examples/named_methods/named_methods.py --port /dev/ttyUSB0 --threshold 42
 ```
 
 For a single invocation with arguments and a return value, see the

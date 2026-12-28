@@ -140,10 +140,10 @@ See the [low-level guide](../tests/smpclient/README.md) for full details.
 
 ### Sketch methods
 
-Upload PinBridge's named_methods example, then run:
+Upload [named_methods.ino](../examples/named_methods/named_methods.ino), then run:
 
 ```sh
-python examples/named_methods.py --port /dev/ttyUSB0 --threshold 42
+python examples/named_methods/named_methods.py --port /dev/ttyUSB0 --threshold 42
 ```
 
 This deliberately changes the ThresholdDemo sketch's threshold and reads

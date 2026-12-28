@@ -23,13 +23,13 @@ Arduino sketch and the mapping from Pi channels to registered PinBridge
 resource names. The regular GPIO calls remain the same.
 
 The following complete example uses PinBridge's
-[Minimal sketch](https://github.com/topquark22/PinBridge/blob/main/examples/minimal/minimal.ino)
+[Minimal sketch](../examples/pi_gpio/pi_gpio.ino)
 on a Nano:
 
 ```python
 import pypinbridge.GPIO as GPIO
 
-GPIO.configure(config="examples/minimal.toml", port="/dev/ttyUSB0")
+GPIO.configure(config="examples/pi_gpio/minimal.toml", port="/dev/ttyUSB0")
 GPIO.setmode(GPIO.BCM)
 
 try:
@@ -60,14 +60,14 @@ code, set the `PYPINBRIDGE_CONFIG` environment variable before starting
 the program. For example, on Linux or Raspberry Pi:
 
 ```sh
-export PYPINBRIDGE_CONFIG="$PWD/examples/minimal.toml"
+export PYPINBRIDGE_CONFIG="$PWD/examples/pi_gpio/minimal.toml"
 python my_application.py
 ```
 
 Or in Windows PowerShell:
 
 ```powershell
-$env:PYPINBRIDGE_CONFIG = "$PWD\examples\minimal.toml"
+$env:PYPINBRIDGE_CONFIG = "$PWD\examples\pi_gpio\minimal.toml"
 py my_application.py
 ```
 
@@ -80,7 +80,7 @@ long-running program, call `GPIO.close()` when finished.
 
 ## The channel mapping
 
-The shipped [examples/minimal.toml](../examples/minimal.toml) defines a
+The shipped [examples/pi_gpio/minimal.toml](../examples/pi_gpio/minimal.toml) defines a
 mapping for the Minimal sketch only:
 
 | BCM | BOARD | Registered resource | Arduino wiring in Minimal |
@@ -167,8 +167,8 @@ python -m pip install -e .
 With the Minimal sketch uploaded, edit the example TOML's port and run:
 
 ```sh
-python examples/pi_gpio.py examples/minimal.toml
-python examples/pi_gpio.py examples/minimal.toml --board
+python examples/pi_gpio/pi_gpio.py examples/pi_gpio/minimal.toml
+python examples/pi_gpio/pi_gpio.py examples/pi_gpio/minimal.toml --board
 ```
 
 For the repeated blink and interactive input verification, use:
