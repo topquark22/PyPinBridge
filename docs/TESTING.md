@@ -151,6 +151,34 @@ This deliberately changes the ThresholdDemo sketch's threshold and reads
 it back. Other custom service tests require a sketch implementing the
 corresponding service contract.
 
+### RPC function call
+
+Upload [rpc.ino](../examples/rpc/rpc.ino), then close Arduino Serial
+Monitor. No additional GPIO wiring is needed. Run the Python client
+against the actual serial port:
+
+```sh
+python examples/rpc/rpc.py --port /dev/ttyUSB0 17 25
+python examples/rpc/rpc.py --port /dev/ttyUSB0 -12 5
+python examples/rpc/rpc.py --port /dev/ttyUSB0 32767 32767
+python examples/rpc/rpc.py --port /dev/ttyUSB0 -32768 -32768
+```
+
+Expected output from the four commands, respectively:
+
+```text
+17 + 25 = 42
+-12 + 5 = -7
+32767 + 32767 = 65534
+-32768 + -32768 = -65536
+```
+
+This exercises the RPC-only client, application identity validation
+(RpcDemo 1.0.0), signed arguments and the returned 32-bit sum from the
+Arduino's C++ function. The boundary cases verify that the addition
+is not limited to a signed 16-bit result on the classic Nano.
+See the [RPC example guide](../examples/rpc/README.md) for details.
+
 ## Acceptance status
 
 The initial implementation has passed deterministic client and
