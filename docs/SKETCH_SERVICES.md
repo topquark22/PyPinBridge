@@ -33,6 +33,11 @@ The repository also includes [examples/named_methods.py](../examples/named_metho
 python examples/named_methods.py --port /dev/ttyUSB0 --threshold 42
 ```
 
+For a single invocation with arguments and a return value, see the
+[paired RPC example](../examples/rpc/README.md), which includes both the
+Arduino sketch and Python client. Its add method returns the sum of two
+signed integers in the same call.
+
 `methods(refresh=False)` returns a read-only mapping from names to
 MethodInfo records. The ops field is a MethodOperation enum, READ (1)
 or WRITE (2). `call(name, arguments=None)` chooses the SMP operation
