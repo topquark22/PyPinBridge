@@ -11,7 +11,7 @@ from .models import (ApplicationInfo, Capability, ConnectionState, DeviceInfo,
                      ResourceInfo)
 from .rpc import RPC, RPCProxy
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 __all__ = [
     "PinBridge", "RPC", "RPCProxy", "ConnectionSettings", "MappingEntry", "Mode", "Capability",

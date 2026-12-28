@@ -6,8 +6,8 @@ The [Python client](pi_gpio.py) uses PyPinBridge's RPi.GPIO-compatible
 API to read the switch and set the LED to the same logic level.
 
 1. Install PinBridge and TinyCBOR-Embedded in Arduino IDE. The sketch uses
-   `ResourceBuilder`, which requires PinBridge from `main` (or a later
-   release containing the builder); PinBridge 1.0.0 does not include it.
+   `ResourceBuilder`, which requires PinBridge 1.1.0 or later;
+   PinBridge 1.0.0 does not include it.
    Open pi_gpio.ino, select the classic Nano and its processor and
    serial port, then compile and upload.
 2. Close Arduino Serial Monitor. Edit [minimal.toml](minimal.toml)

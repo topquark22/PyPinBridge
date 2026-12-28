@@ -12,7 +12,7 @@ from pypinbridge import MappingEntry
 # Explicit mappings for known test sketches, not a default board pinout.
 SKETCHES = {
     "minimal": ("Minimal", "1.0.0", "switch"),
-    "basic_gpio": ("PinBridge", "1.0.0", "button"),
+    "basic_gpio": ("PinBridge", "1.1.0", "button"),
     "led_diagnostic": ("LedDiagnostic", "1.0.0", None),
 }
 

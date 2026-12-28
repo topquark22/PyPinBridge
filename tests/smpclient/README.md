@@ -96,7 +96,7 @@ by the observed interoperability results.
 
 ## Physical Nano smoke test (Windows or Linux)
 
-Upload a PinBridge v1.0.0 sketch, such as examples/minimal,
+Upload a PinBridge v1.1.0 sketch, such as examples/minimal,
 examples/basic_gpio or examples/named_methods. Close Arduino Serial
 Monitor and any other program using the port. Install the test Python
 dependencies from the PyPinBridge checkout and run, substituting your
@@ -144,8 +144,8 @@ If the direct blink test gets acknowledgements but the L LED does not hold
 its state, upload the standalone
 [led_diagnostic sketch](led_diagnostic/led_diagnostic.ino) to the Nano.
 It uses only PinBridge and the standard Arduino API (not GPIOUtils).
-To compile this sketch, use PinBridge from `main` or a later release
-containing `ResourceBuilder`; PinBridge 1.0.0 does not include it.
+To compile this sketch, use PinBridge 1.1.0 or later, which includes
+`ResourceBuilder`; PinBridge 1.0.0 does not include it.
 The sketch registers a writable "led" and a read-only "ledStatus" method.
 The WRITE callback increments a counter at entry, records the requested
 value and callback millis(), performs digitalWrite(LED_BUILTIN, ...), then

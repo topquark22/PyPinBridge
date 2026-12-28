@@ -270,7 +270,7 @@ a separate PinBridge checkout and compatible TinyCBOR source (Linux/Unix
 PTY, C/C++ compiler). The low-level interoperability suite remains an
 independent reference.
 
-**Status:** Version 1.0.0. Native controller tests and
+**Status:** Version 1.1.0. Native controller tests and
 independent smpclient transactions pass. Physical Nano GPIO callback
 entry, pin readback and visible LED operation have been confirmed. The
 public-client blink test has also been reported working on Raspberry Pi.

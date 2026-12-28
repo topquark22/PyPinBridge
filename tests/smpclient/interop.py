@@ -178,7 +178,7 @@ async def basic(binary):
                                           tuple((k, type(v)) for k, v in expected.items())),
                            expected=expected)
         await exchange(client, request(65, 0, {}, (("arch", str), ("lib", str))),
-                       expected={"arch": "AVR", "lib": "1.0.0"})
+                       expected={"arch": "AVR", "lib": "1.1.0"})
         await exchange(client, request(65, 1, {}, (("app", str), ("appver", str))),
                        expected={"app": "InteropTest", "appver": "1.0.0"})
 

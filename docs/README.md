@@ -36,7 +36,7 @@ These interfaces do not expose unregistered pins or access the host's
 native GPIO. They are not independent connections when attached to the
 same PinBridge instance.
 
-The documentation covers PyPinBridge 1.0.0, targeting PinBridge GPIO and
+The documentation covers PyPinBridge 1.1.0, targeting PinBridge GPIO and
 metadata contract major 2 and named methods contract major 1.
 See the [firmware repository](https://github.com/topquark22/PinBridge)
 for sketch registration, electrical wiring and the protocol specification.
