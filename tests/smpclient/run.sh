@@ -13,7 +13,7 @@ build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
 bash "$pinbridge/tests/stage-tinycbor.sh" "$tinycbor" "$build/TinyCBOR"
 cbor="$build/TinyCBOR/src"
-flags=(-DCBOR_EXTERNAL_CFG)
+flags=(-DARDUINO=10819 -DTINYCBOR_PROFILE=TINYCBOR_PROFILE_MINIMAL -DTINYCBOR_MAX_RECURSIONS=8)
 objects=()
 for src in "$cbor"/*.c; do
   obj="$build/$(basename "$src").o"
