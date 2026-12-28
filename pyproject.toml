@@ -4,12 +4,20 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "PyPinBridge"
-version = "1.0.0"
-description = "Python client for the PinBridge SMP service controller"
-readme = "README.md"
+dynamic = ["version"]
+description = "Python client for remote procedure calls and GPIO on PinBridge microcontrollers"
+readme = "docs/PYPI.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
+authors = [{name = "Geoffrey T. Falk"}]
+keywords = ["arduino", "microcontroller", "rpc", "gpio", "smp", "cbor"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: System :: Hardware",
+]
 dependencies = [
     "smpclient==7.5.0",
     "smp==4.3.0",
@@ -18,8 +26,18 @@ dependencies = [
     "pyserial==3.5",
 ]
 
+[project.urls]
+Homepage = "https://github.com/topquark22/PyPinBridge"
+Documentation = "https://github.com/topquark22/PyPinBridge/releases"
+Repository = "https://github.com/topquark22/PyPinBridge"
+Issues = "https://github.com/topquark22/PyPinBridge/issues"
+Firmware = "https://github.com/topquark22/PinBridge"
+
 [project.optional-dependencies]
 test = ["pytest>=8,<10"]
+
+[tool.setuptools.dynamic]
+version = {attr = "pypinbridge.__version__"}
 
 [tool.setuptools.packages.find]
 include = ["pypinbridge*"]

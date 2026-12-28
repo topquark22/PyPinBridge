@@ -29,8 +29,18 @@ Python 3.11 or later is required. From the repository checkout, install
 the library into a virtual environment:
 
 ```sh
-python -m pip install -e .
+python -m pip install .
 ```
+
+For development, use `python -m pip install -e .` instead. You can also
+install a built wheel directly with pip, without cloning the repository.
+The distribution is named PyPinBridge; Python imports use `pypinbridge`.
+
+The [packaging guide](docs/PACKAGING.md) describes building distributions
+and publishing to PyPI. When a release has been published there, install
+it with `python -m pip install PyPinBridge`. Use the documentation and
+Arduino examples from the [GitHub release](https://github.com/topquark22/PyPinBridge/releases)
+matching your installed version.
 
 On Windows, use native Windows Python, not Cygwin Python. The initial
 qualified dependency versions are smpclient 7.5.0, smp 4.3.0, cbor2 6.3.0,

@@ -17,6 +17,7 @@ the same remote resources over SMP serial.
 | [Sketch methods and custom services](SKETCH_SERVICES.md) | Calling application callbacks and custom SMP commands |
 | [Errors and recovery](ERRORS.md) | Exceptions, uncertain results and partial operations |
 | [Testing](TESTING.md) | Automated tests, physical tests and current acceptance status |
+| [Packaging and releases](PACKAGING.md) | Building, installing and publishing Python distributions |
 | [Troubleshooting](TROUBLESHOOTING.md) | Installation, serial connection and GPIO problems |
 | [Implementation architecture](ARCHITECTURE.md) | Layers, protocol contracts and developer guidance |
 

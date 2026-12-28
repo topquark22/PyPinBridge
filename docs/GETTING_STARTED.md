@@ -20,8 +20,16 @@ For the blink test, no additional wiring is needed.
 
 ## Install PyPinBridge
 
-Use Python 3.11 or later. From the PyPinBridge checkout, install the
-package and its dependencies into a virtual environment.
+Use Python 3.11 or later. Install the package and its dependencies
+into a virtual environment. The commands below install from a checkout
+in editable mode for development. Use `python -m pip install .` instead
+for an ordinary installation from the source tree, or install a built
+wheel using `python -m pip install /path/to/wheel.whl`.
+
+After a release is published to PyPI, `python -m pip install PyPinBridge`
+installs the package without a checkout. Download the matching GitHub
+release for sketches, example programs and documentation. See
+[Packaging and releases](PACKAGING.md) for details.
 
 ### Raspberry Pi and Linux
 

@@ -1,0 +1,8 @@
+include README.md
+include LICENSE
+graft docs
+graft design
+graft examples
+graft tests
+global-exclude *.py[cod]
+global-exclude __pycache__
