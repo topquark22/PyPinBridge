@@ -20,13 +20,15 @@ On Linux (Python 3.11+ and a C/C++ compiler), in the PyPinBridge repository:
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r tests/smpclient/requirements.txt
-bash tests/smpclient/run.sh /path/to/PinBridge /path/to/tinycbor
+bash tests/smpclient/run.sh /path/to/PinBridge /path/to/TinyCBOR-Embedded
 ```
 
-The runner uses a separate PinBridge source checkout and stages the same
-TinyCBOR core as its existing native controller tests and builds a temporary server executable. It removes the staged
-build after the test. Use the PinBridge-compatible upgrade-7.1 TinyCBOR
-branch. The initial qualification used these revisions:
+The runner uses separate checkouts of
+[PinBridge](https://github.com/topquark22/PinBridge) and
+[TinyCBOR-Embedded](https://github.com/topquark22/TinyCBOR-Embedded)
+(1.0.0 or later). It stages the same packaged TinyCBOR dependency as the
+native controller tests, builds a temporary server executable and removes
+the staged build after the test. The initial qualification used these revisions:
 
 - PinBridge: `5b0b8aab714454a82fc2a5143bb756c84e0f4803b58ce1a3abca3144dff500d1`
 - TinyCBOR: `4b1e8e71924e30b252403a65391f48e4a0cf2240`
@@ -100,7 +102,7 @@ Upload a PinBridge v1.1.0 sketch, such as examples/minimal,
 examples/basic_gpio or examples/named_methods. Close Arduino Serial
 Monitor and any other program using the port. Install the test Python
 dependencies from the PyPinBridge checkout and run, substituting your
-actual port. Separate firmware and TinyCBOR checkouts are not needed:
+actual port. Separate firmware and TinyCBOR-Embedded checkouts are not needed:
 
 ```sh
 python -m pip install -r tests/smpclient/requirements.txt

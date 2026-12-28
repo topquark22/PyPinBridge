@@ -23,11 +23,12 @@ controlled fixtures. No physical Arduino is required.
 ## Native C++ integration
 
 On Linux with a C/C++ toolchain, obtain separate checkouts of
-[PinBridge](https://github.com/topquark22/PinBridge) and its compatible
-TinyCBOR sources (upgrade-7.1). Run:
+[PinBridge](https://github.com/topquark22/PinBridge) and
+[TinyCBOR-Embedded](https://github.com/topquark22/TinyCBOR-Embedded)
+(1.0.0 or later). Run:
 
 ```sh
-bash tests/run-native.sh /path/to/PinBridge /path/to/tinycbor
+bash tests/run-native.sh /path/to/PinBridge /path/to/TinyCBOR-Embedded
 ```
 
 The runner builds the native PinBridge controller fixture and
@@ -43,7 +44,7 @@ problems:
 
 ```sh
 python -m pip install -r tests/smpclient/requirements.txt
-bash tests/smpclient/run.sh /path/to/PinBridge /path/to/tinycbor
+bash tests/smpclient/run.sh /path/to/PinBridge /path/to/TinyCBOR-Embedded
 ```
 
 See [the low-level test guide](../tests/smpclient/README.md) for

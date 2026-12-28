@@ -261,14 +261,15 @@ itself does not change hardware.
 ```sh
 python -m pip install -e ".[test]"
 python -m pytest
-bash tests/run-native.sh /path/to/PinBridge /path/to/tinycbor
-bash tests/smpclient/run.sh /path/to/PinBridge /path/to/tinycbor
+bash tests/run-native.sh /path/to/PinBridge /path/to/TinyCBOR-Embedded
+bash tests/smpclient/run.sh /path/to/PinBridge /path/to/TinyCBOR-Embedded
 ```
 
 The first pytest run needs no physical hardware. The native tests require
-a separate PinBridge checkout and compatible TinyCBOR source (Linux/Unix
-PTY, C/C++ compiler). The low-level interoperability suite remains an
-independent reference.
+separate checkouts of PinBridge and
+[TinyCBOR-Embedded](https://github.com/topquark22/TinyCBOR-Embedded)
+(1.0.0 or later), a Linux/Unix PTY and a C/C++ compiler. The low-level
+interoperability suite remains an independent reference.
 
 **Status:** Version 1.1.0. Native controller tests and
 independent smpclient transactions pass. Physical Nano GPIO callback
