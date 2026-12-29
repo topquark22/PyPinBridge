@@ -1,5 +1,7 @@
 # PyPinBridge
 
+[![PyPI version](https://img.shields.io/pypi/v/pypinbridge)](https://pypi.org/project/PyPinBridge/)
+
 PyPinBridge is a platform-independent Python client for
 [PinBridge](https://github.com/topquark22/PinBridge), a lightweight framework
 for remote procedure calls (RPC) and discoverable embedded services.
@@ -25,8 +27,17 @@ API references, examples, testing and troubleshooting.
 
 ## Installation
 
-Python 3.11 or later is required. From the repository checkout, install
-the library into a virtual environment:
+Python 3.11 or later is required. Install the latest release from
+[PyPI](https://pypi.org/project/PyPinBridge/) into a virtual environment:
+
+```sh
+python -m pip install PyPinBridge
+```
+
+To install a specific release, append its version to the package name
+(e.g. `python -m pip install PyPinBridge==1.1.0`).
+
+Alternatively, install from a repository checkout:
 
 ```sh
 python -m pip install .
@@ -37,9 +48,8 @@ install a built wheel directly with pip, without cloning the repository.
 The distribution is named PyPinBridge; Python imports use `pypinbridge`.
 
 The [packaging guide](docs/PACKAGING.md) describes building distributions
-and publishing to PyPI. When a release has been published there, install
-it with `python -m pip install PyPinBridge`. Use the documentation and
-Arduino examples from the [GitHub release](https://github.com/topquark22/PyPinBridge/releases)
+and publishing to PyPI. Use the documentation and Arduino examples from
+the [GitHub release](https://github.com/topquark22/PyPinBridge/releases)
 matching your installed version.
 
 On Windows, use native Windows Python, not Cygwin Python. The initial
