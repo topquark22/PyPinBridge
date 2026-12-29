@@ -121,6 +121,39 @@ level explicitly while connected, and use a suitable release policy
 only if the sketch implements it. Communication failure may prevent
 that write; design accordingly.
 
+## Linux: output changes when the serial port closes
+
+Closing PyPinBridge does not send a GPIO write or RELEASE. However,
+the USB serial driver can change modem control lines when the port
+closes (e.g. with HUPCL, hang up on close), potentially resetting
+the board and reinitializing sketch outputs. On a Raspberry Pi
+running Debian 12 with a classic Nano, the LED retained its state
+after local-only cleanup but switched off when the serial port was
+closed. Disabling HUPCL prevented this behavior.
+
+With all serial clients closed, check the setting, substituting the
+actual device path (or a persistent device symlink) as appropriate:
+
+```sh
+stty -F /dev/ttyUSB0 -a | grep -oE -- '-?hupcl'
+```
+
+If it reports hupcl rather than -hupcl, try:
+
+```sh
+stty -F /dev/ttyUSB0 -hupcl
+```
+
+Restore the original setting after testing if HUPCL was enabled:
+
+```sh
+stty -F /dev/ttyUSB0 hupcl
+```
+
+Opening the port can still reset some boards. Do not rely on serial
+settings or connection closure to establish a safe output state;
+explicitly set the intended safe level while connected.
+
 ## Message too large or uncertain result
 
 Inspect `bridge.capacity`. The classic Nano's request limit through
