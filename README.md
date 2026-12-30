@@ -2,6 +2,10 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/pypinbridge)](https://pypi.org/project/PyPinBridge/)
 
+*Note: This repository uses the SHA-256 Git object format. Cloning it
+requires Git 2.30 or later; some third-party Git clients may not yet
+support SHA-256. Installation from PyPI is unaffected.*
+
 PyPinBridge is a platform-independent Python client for
 [PinBridge](https://github.com/topquark22/PinBridge), a lightweight framework
 for remote procedure calls (RPC) and discoverable embedded services.
