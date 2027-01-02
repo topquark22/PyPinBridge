@@ -182,9 +182,11 @@ For the repeated blink and interactive input verification, use:
 python tests/rpi_gpio.py --port /dev/ttyUSB0 --check-input
 ```
 
-The BCM and BOARD blink and switch-input tests have been confirmed on
-the actual Raspberry Pi and Nano. See the [README](../README.md#tests)
-for other tested sketches and diagnostics.
+The BCM and BOARD blink and switch-input tests were confirmed on
+the actual Raspberry Pi and Nano during 1.1.0 acceptance. See the
+shared [validation record](https://github.com/topquark22/PinBridge/blob/main/docs/VALIDATION.md)
+for the recorded versions and the [README](../README.md#tests)
+for other test scripts and diagnostics.
 
 ## API reference
 

@@ -4,7 +4,9 @@
 
 Use the correct level of test for the question being investigated.
 All tests requiring a physical board are explicit scripts, not
-ordinary hardware-independent pytest tests.
+ordinary hardware-independent pytest tests. See the shared
+[validation record](https://github.com/topquark22/PinBridge/blob/main/docs/VALIDATION.md)
+for recorded results for both repositories.
 
 ## Automated client tests
 
@@ -182,16 +184,13 @@ See the [RPC example guide](../examples/rpc/README.md) for details.
 
 ## Acceptance status
 
-The initial implementation has passed deterministic client and
-native C++ fixture tests; independent smpclient qualification covered
-92 verified regression transactions and 22 additional smoke transactions.
-The physical Nano LED callback, stable pin readback and visible LED
-operation were confirmed. The public-client blink has been reported
-working on Raspberry Pi, and the BCM and BOARD blink and interactive
-switch-input tests were confirmed on the actual Raspberry Pi and Nano.
-
-Native fixture tests exercise ADC, PWM, methods and custom services;
-physical-board acceptance of those additional operations is not yet
-recorded here. macOS library execution is also untested. The native
-mock and independent SMP tests do not replace testing actual wiring,
-electrical behavior and timing.
+The shared [validation record](https://github.com/topquark22/PinBridge/blob/main/docs/VALIDATION.md)
+consolidates automated, AVR compilation, physical and packaging
+results by release. PinBridge and PyPinBridge 1.1.0 acceptance included
+physical GPIO, ADC, PWM, named methods, RPC, custom services and USB
+disconnect/recovery, including the confirmed Raspberry Pi BCM/BOARD
+blink and interactive switch-input tests. The 1.2.1 development native
+regression was also successful; AVR and physical acceptance for that
+firmware have not yet been repeated. macOS library execution is
+untested. The native mock and independent SMP tests do not replace
+testing actual wiring, electrical behavior and timing.

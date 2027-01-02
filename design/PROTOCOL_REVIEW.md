@@ -2,6 +2,8 @@
 
 **Status:** Historical source review. Subsequent independent interoperability
 qualification is recorded in [tests/smpclient/README.md](../tests/smpclient/README.md).
+For subsequent release and development results, see the shared
+[validation record](https://github.com/topquark22/PinBridge/blob/main/docs/VALIDATION.md).
 
 ## 1. Reviewed baseline
 

@@ -16,7 +16,8 @@ the same remote resources over SMP serial.
 | [RPi.GPIO compatibility](RPI_GPIO.md) | Migrating existing programs, BCM/BOARD and supported calls |
 | [Sketch methods and custom services](SKETCH_SERVICES.md) | Calling application callbacks and custom SMP commands |
 | [Errors and recovery](ERRORS.md) | Exceptions, uncertain results and partial operations |
-| [Testing](TESTING.md) | Automated tests, physical tests and current acceptance status |
+| [Testing](TESTING.md) | Automated and physical test procedures |
+| [Validation record](https://github.com/topquark22/PinBridge/blob/main/docs/VALIDATION.md) | Recorded results and outstanding tests for both libraries |
 | [Packaging and releases](PACKAGING.md) | Building, installing and publishing Python distributions |
 | [Troubleshooting](TROUBLESHOOTING.md) | Installation, serial connection and GPIO problems |
 | [Implementation architecture](ARCHITECTURE.md) | Layers, protocol contracts and developer guidance |

@@ -44,6 +44,10 @@ recovery and the absence of an extra service invocation.
 
 ## Result of initial qualification
 
+The following results describe the original native fixture. Subsequent
+release and development results are consolidated in the shared
+[validation record](https://github.com/topquark22/PinBridge/blob/main/docs/VALIDATION.md).
+
 The unmodified firmware passed **92 verified regression transactions and
 22 additional smoke transactions**:
 
@@ -122,8 +126,11 @@ avoid establishing a new logical session. No hardware callback or
 application method is invoked by this smoke path; the sketch's own
 normal startup/loop behaviour still applies.
 
-This is the remaining physical qualification step; the initial test did
-not use a real Nano, a USB bridge, hardware UART timing or an AVR build.
+This step exercises real serial hardware, unlike the original native
+fixture. Discovery and session tests were subsequently passed on an
+actual Nano during 1.1.0 acceptance; see the shared
+[validation record](https://github.com/topquark22/PinBridge/blob/main/docs/VALIDATION.md)
+for the qualified versions and outstanding tests.
 
 ## Direct smpclient LED diagnostic
 
@@ -183,10 +190,12 @@ last_ms changes only on WRITE; now_ms records the query time.
   does not prove continuous voltage between samples or LED illumination.
 
 The diagnostic passed a native mock of the actual C++ controller and
-sketch, including a forced stuck-low pin fault; AVR compilation and
-physical Nano results remain unverified. Do not treat a successful
-serial acknowledgement or a brief serial-indicator flash as confirmation
-of physical GPIO operation.
+sketch, including a forced stuck-low pin fault. AVR compilation and
+physical Nano callback entry, stable pin readback and visible LED
+operation were subsequently confirmed during 1.1.0 acceptance. See the
+shared [validation record](https://github.com/topquark22/PinBridge/blob/main/docs/VALIDATION.md).
+Do not treat a successful serial acknowledgement or a brief
+serial-indicator flash as confirmation of physical GPIO operation.
 
 ## Implications for PyPinBridge
 

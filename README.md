@@ -292,13 +292,15 @@ separate checkouts of PinBridge and
 (1.0.0 or later), a Linux/Unix PTY and a C/C++ compiler. The low-level
 interoperability suite remains an independent reference.
 
-**Status:** Version 1.1.0. Native controller tests and
-independent smpclient transactions pass. Physical Nano GPIO callback
-entry, pin readback and visible LED operation have been confirmed. The
-public-client blink test has also been reported working on Raspberry Pi.
-Physical Raspberry Pi acceptance of the RPi.GPIO facade is confirmed by
-the user's successful BCM and BOARD LED blink and switch input tests.
-macOS library execution remains untested.
+**Status:** Package version 1.1.0. Release acceptance with PinBridge
+1.1.0 included physical Nano GPIO, ADC, PWM, named methods, RPC,
+custom services, Raspberry Pi BCM/BOARD blink and switch-input
+tests, and USB disconnect/recovery. Native regression and independent
+smpclient tests also pass with the PinBridge 1.2.1 development version.
+New 1.2.1 physical acceptance has not been performed; macOS library
+execution remains untested. See the shared
+[validation record](https://github.com/topquark22/PinBridge/blob/main/docs/VALIDATION.md)
+for version-specific results and outstanding tests.
 
 The implementation delegates transport and SMP transaction handling to
 smpclient. It verifies complete returned envelopes and bounded CBOR
