@@ -70,8 +70,10 @@ transport and firmware from the high-level API.
 Check the connected application identity, application version and
 registered catalogue, for example with the inspection code in the
 [Client API](CLIENT.md). The shipped minimal.toml is specific to
-Minimal 1.0.0; the Debounce basic_gpio and LedDiagnostic sketches
-require their own identity and mapping. Names are case-sensitive.
+Minimal 1.0.0; the Debounce basic_gpio sketch uses BasicGPIO 1.0.0 in
+PinBridge 1.2.1 or later (earlier sketches report PinBridge 1.1.0).
+The LedDiagnostic sketch also requires its own identity and mapping.
+Names are case-sensitive.
 The sketch must explicitly register a resource and its capabilities.
 Neither an Arduino numeric pin nor a Pi channel is an implicit resource.
 

@@ -252,8 +252,9 @@ cleans up the local bindings, then repeats in BOARD mode. No signal is
 sent to the Raspberry Pi's physical GPIO header. No root or native RPi.GPIO
 library is required.
 
-For the Debounce sketch, specify `--sketch basic_gpio`. For the
-[LED diagnostic sketch](tests/smpclient/led_diagnostic/led_diagnostic.ino),
+For the Debounce sketch from PinBridge 1.2.1 or later, specify
+`--sketch basic_gpio`; for the earlier sketch, use `--sketch basic_gpio_legacy`.
+For the [LED diagnostic sketch](tests/smpclient/led_diagnostic/led_diagnostic.ino),
 specify `--sketch led_diagnostic` (output only). The script validates the
 explicit expected sketch identity before using its mapping. The default
 `minimal` matches only the Minimal sketch.

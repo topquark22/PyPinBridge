@@ -8,6 +8,11 @@ if [[ $# != 2 ]]; then
 fi
 root=$(cd "$(dirname "$0")/../.." && pwd)
 pinbridge=$(cd "$1" && pwd)
+firmware_version=$(sed -n 's/^version=//p' "$pinbridge/library.properties" | tr -d '\r')
+if [[ -z $firmware_version ]]; then
+  echo "Missing version in PinBridge library.properties" >&2
+  exit 2
+fi
 tinycbor=$(cd "$2" && pwd)
 build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
@@ -27,4 +32,5 @@ cppflags=(-std=c++11 -Wall -Wextra -Werror -pedantic "${flags[@]}"
 "${CXX:-g++}" "${cppflags[@]}" -pthread \
   "$root/tests/smpclient/server.cpp" "$pinbridge"/src/*.cpp "$pinbridge"/src/detail/*.cpp \
   "${objects[@]}" -o "$build/server"
-"${PYTHON:-python3}" "$root/tests/smpclient/interop.py" "$build/server"
+"${PYTHON:-python3}" "$root/tests/smpclient/interop.py" "$build/server" \
+  --firmware-version "$firmware_version"

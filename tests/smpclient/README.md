@@ -28,7 +28,10 @@ The runner uses separate checkouts of
 [TinyCBOR-Embedded](https://github.com/topquark22/TinyCBOR-Embedded)
 (1.0.0 or later). It stages the same packaged TinyCBOR dependency as the
 native controller tests, builds a temporary server executable and removes
-the staged build after the test. The initial qualification used these revisions:
+the staged build after the test. The runner passes the expected firmware
+version from PinBridge's library.properties to interop.py using
+--firmware-version. The native test checks that the reported version matches.
+The initial qualification used these revisions:
 
 - PinBridge: `5b0b8aab714454a82fc2a5143bb756c84e0f4803b58ce1a3abca3144dff500d1`
 - TinyCBOR: `4b1e8e71924e30b252403a65391f48e4a0cf2240`
@@ -98,7 +101,7 @@ by the observed interoperability results.
 
 ## Physical Nano smoke test (Windows or Linux)
 
-Upload a PinBridge v1.1.0 sketch, such as examples/minimal,
+Upload a PinBridge 1.1.0 or later sketch, such as examples/minimal,
 examples/basic_gpio or examples/named_methods. Close Arduino Serial
 Monitor and any other program using the port. Install the test Python
 dependencies from the PyPinBridge checkout and run, substituting your

@@ -97,7 +97,8 @@ Additional options:
 | Option | Meaning |
 |---|---|
 | --sketch minimal | Default, application Minimal 1.0.0, switch/led |
-| --sketch basic_gpio | PinBridge 1.1.0 (Debounce button/led) |
+| --sketch basic_gpio | BasicGPIO 1.0.0 (Debounce button/led, PinBridge 1.2.1 or later) |
+| --sketch basic_gpio_legacy | PinBridge 1.1.0 (earlier Debounce sketch) |
 | --sketch led_diagnostic | LedDiagnostic 1.0.0, output only |
 | --count | Number of blinks per numbering mode (default 3) |
 | --interval | On/off interval in seconds (default 0.5) |

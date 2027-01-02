@@ -146,7 +146,7 @@ async def private(client, group, command, payload=None, result=None, *,
     )
 
 
-async def basic(binary):
+async def basic(binary, firmware_version):
     async with connected(binary, Auto()) as (client, transport):
         params = await exchange(client, MCUMgrParametersRead(),
                                 expected={"buf_size": 128, "buf_count": 1})
@@ -178,7 +178,7 @@ async def basic(binary):
                                           tuple((k, type(v)) for k, v in expected.items())),
                            expected=expected)
         await exchange(client, request(65, 0, {}, (("arch", str), ("lib", str))),
-                       expected={"arch": "AVR", "lib": "1.1.0"})
+                       expected={"arch": "AVR", "lib": firmware_version})
         await exchange(client, request(65, 1, {}, (("app", str), ("appver", str))),
                        expected={"app": "InteropTest", "appver": "1.0.0"})
 
@@ -359,16 +359,21 @@ async def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("server", nargs="?", help="compiled native fixture executable")
     parser.add_argument("--port", help="physical serial device (e.g. COM3 or /dev/ttyUSB0)")
+    parser.add_argument("--firmware-version", help="expected library version for the native fixture")
     parser.add_argument("--boot-delay", type=float, default=2.0)
     parser.add_argument("--discover", action="store_true",
                         help="establish a fresh session and discover resources/methods")
     args = parser.parse_args()
     if bool(args.server) == bool(args.port) or args.boot_delay < 0:
         parser.error("Specify exactly one of server or --port, with a nonnegative boot delay")
+    if args.server and not args.firmware_version:
+        parser.error("--firmware-version is required with the native fixture")
+    if args.port and args.firmware_version is not None:
+        parser.error("--firmware-version applies only to the native fixture")
     if args.port:
         await smoke(args.port, args.boot_delay, args.discover)
     else:
-        await basic(args.server)
+        await basic(args.server, args.firmware_version)
         await boundaries(args.server)
         print(f"PASS: {transactions} verified SMP regression transactions")
         # Also exercise the opt-in hardware smoke path against the fixture.

@@ -27,6 +27,8 @@ class Controller:
         self.metadata_major = 2
         self.gpio_major = 2
         self.application = "TestSketch"
+        self.application_version = "1.0"
+        self.library_version = "1.1.0"
         self.token = None
         self.resources = [("button", 1), ("led", 2), ("channel", 255), ("led2", 2)]
         self.methods = [("get", 1), ("set", 2)]
@@ -56,9 +58,9 @@ class Controller:
                     **({"end": True} if index == len(self.groups) - 1 else {})}
         if g == 65:
             if c == 0:
-                return {"arch": "AVR", "lib": "1.1.0"}
+                return {"arch": "AVR", "lib": self.library_version}
             if c == 1:
-                return {"app": self.application, "appver": "1.0"}
+                return {"app": self.application, "appver": self.application_version}
             if c == 2:
                 target = data["group"]
                 name, major = {
@@ -174,6 +176,33 @@ def test_import_construction_discovery_and_no_implicit_callbacks():
         assert query_positions[first_meta] == (65, 2, {"group": 65})
         assert not device.callbacks
     assert device.closes == 1 and not device.callbacks
+
+
+@pytest.mark.parametrize("sketch, library_version, app, appver", [
+    ("basic_gpio", "1.2.1", "BasicGPIO", "1.0.0"),
+    ("basic_gpio", "1.2.2", "BasicGPIO", "1.0.0"),
+    ("basic_gpio_legacy", "1.1.0", "PinBridge", "1.1.0"),
+])
+def test_basic_gpio_script_application_identity(sketch, library_version, app, appver, monkeypatch):
+    from pathlib import Path
+    from runpy import run_path
+    import pypinbridge.GPIO as GPIO
+
+    device = Controller((0, 10, 64, 65))
+    device.library_version = library_version
+    device.application = app
+    device.application_version = appver
+    device.resources = [("button", 1), ("led", 2)]
+    configure = GPIO.configure
+
+    def configure_fake(**kwargs):
+        configure(transport_factory=device.factory, **kwargs)
+
+    monkeypatch.setattr(GPIO, "configure", configure_fake)
+    run = run_path(str(Path(__file__).with_name("rpi_gpio.py")))["run"]
+    run("fake", sketch, count=1, interval=0.001, boot_delay=0, interactive=False)
+    assert device.opens == device.closes == 1
+    assert device.led == 0
 
 
 def test_gpio_and_arduino_same_session():
