@@ -21,6 +21,9 @@ the interfaces access native Raspberry Pi GPIO.
 
 Targets PinBridge private GPIO/metadata contracts v2.0 and named method
 contract v1.0 (SMP v2). The earlier numeric-pin contract is not supported.
+PinBridge and PyPinBridge are released independently; PyPinBridge 1.1.0
+is the intended client for PinBridge 1.2.1. See the shared
+[versioning and compatibility matrix](https://github.com/topquark22/PinBridge/blob/main/docs/COMPATIBILITY.md).
 
 See the [documentation index](docs/README.md) for installation, configuration,
 API references, examples, testing and troubleshooting.

@@ -50,6 +50,16 @@ the configured application identity and mapping when applicable.
 Opening a port can reset some boards, which is why the default boot
 delay is two seconds. Discovery does not invoke GPIO or sketch callbacks.
 
+Connection requires standard SMP groups 0 and 10 and the metadata
+contract (`org.pinbridge.metadata`, group 65, major 2). Optional GPIO
+and method contracts are checked when discovered or used (majors 2
+and 1 respectively). Built-in contracts accept compatible newer minor
+versions. The `lib` field identifies the firmware release but is not
+compared to the Python package version. Custom service lookup checks
+contract name, exact major and minimum minor; application identity,
+when required or explicitly configured, is checked separately and
+exactly. See the shared [compatibility policy](https://github.com/topquark22/PinBridge/blob/main/docs/COMPATIBILITY.md).
+
 ## Public properties and methods
 
 | Member | Description |

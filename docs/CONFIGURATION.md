@@ -107,8 +107,11 @@ a mapping, inspect `bridge.application_info` and explicitly confirm the
 known contract with `bridge.expect_application(app, appver)`. Do not
 automatically accept whatever version happens to be connected.
 
-The application identity is unrelated to the client package version,
-firmware library version or custom service major/minor version.
+An explicit application identity is independent of the client package
+version, firmware library version and custom service major/minor version.
+If the sketch has no explicit identity, PinBridge reports its default
+name and library version instead. See the shared
+[compatibility policy](https://github.com/topquark22/PinBridge/blob/main/docs/COMPATIBILITY.md).
 
 ## Mapping Pi channels
 

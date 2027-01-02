@@ -39,7 +39,10 @@ with RPC(port="COM3", app="RpcDemo", appver="1.0.0") as rpc:
 Replace COM3 with the actual serial port. The function runs on the
 microcontroller and returns its result to Python.
 
-The board must run a compatible PinBridge-enabled sketch. Consult the
+The board must run a compatible PinBridge-enabled sketch. The firmware
+and Python package release numbers need not match; see the
+[compatibility matrix](https://github.com/topquark22/PinBridge/blob/main/docs/COMPATIBILITY.md).
+Consult the
 [matching PyPinBridge GitHub release](https://github.com/topquark22/PyPinBridge/releases)
 for user guides, examples and tests, and the
 [PinBridge firmware releases](https://github.com/topquark22/PinBridge/releases)

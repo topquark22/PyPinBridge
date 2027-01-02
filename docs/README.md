@@ -17,6 +17,7 @@ the same remote resources over SMP serial.
 | [Sketch methods and custom services](SKETCH_SERVICES.md) | Calling application callbacks and custom SMP commands |
 | [Errors and recovery](ERRORS.md) | Exceptions, uncertain results and partial operations |
 | [Testing](TESTING.md) | Automated and physical test procedures |
+| [Versioning and compatibility](https://github.com/topquark22/PinBridge/blob/main/docs/COMPATIBILITY.md) | Independent releases and qualified version/platform combinations |
 | [Validation record](https://github.com/topquark22/PinBridge/blob/main/docs/VALIDATION.md) | Recorded results and outstanding tests for both libraries |
 | [Packaging and releases](PACKAGING.md) | Building, installing and publishing Python distributions |
 | [Troubleshooting](TROUBLESHOOTING.md) | Installation, serial connection and GPIO problems |

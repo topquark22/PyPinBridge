@@ -27,6 +27,9 @@ For the blink test, no additional wiring is needed.
 Use Python 3.11 or later. Install the released package and its
 dependencies from [PyPI](https://pypi.org/project/PyPinBridge/) into a
 virtual environment. No source checkout is required for ordinary use.
+PyPinBridge 1.1.0 is the intended client for PinBridge 1.2.1; library
+release versions need not match. See the shared
+[compatibility matrix](https://github.com/topquark22/PinBridge/blob/main/docs/COMPATIBILITY.md).
 
 The commands below install the latest PyPI release; to select a
 particular release, use `python -m pip install PyPinBridge==1.1.0`,

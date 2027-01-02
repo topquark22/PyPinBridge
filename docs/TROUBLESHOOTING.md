@@ -51,7 +51,8 @@ assume an environment named .venv-win already exists.
 ## Timeout or startup echo failure
 
 Check whether the correct PinBridge example has been uploaded, the
-firmware and client contract versions match, and baudrate is correct
+firmware and client service contracts are compatible (see the
+[compatibility matrix](https://github.com/topquark22/PinBridge/blob/main/docs/COMPATIBILITY.md)), and baudrate is correct
 (115200 for the current classic Nano firmware). The serial settings
 are 8 data bits, no parity, 1 stop bit, no flow control. Do not mix
 unframed debugging prints into the PinBridge serial stream.
@@ -71,7 +72,8 @@ Check the connected application identity, application version and
 registered catalogue, for example with the inspection code in the
 [Client API](CLIENT.md). The shipped minimal.toml is specific to
 Minimal 1.0.0; the Debounce basic_gpio sketch uses BasicGPIO 1.0.0 in
-PinBridge 1.2.1 or later (earlier sketches report PinBridge 1.1.0).
+PinBridge 1.2.1 or later (the 1.1.0 and 1.2.0 released sketches report
+PinBridge 1.1.0).
 The LedDiagnostic sketch also requires its own identity and mapping.
 Names are case-sensitive.
 The sketch must explicitly register a resource and its capabilities.

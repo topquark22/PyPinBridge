@@ -84,10 +84,15 @@ The package version is defined by `pypinbridge.__version__` in
 `pypinbridge/__init__.py`. Setuptools derives the distribution version
 from this literal; do not put a second version in `pyproject.toml`.
 
-Keep the PinBridge and PyPinBridge release tags identical and use the
-matching firmware and example sketches. Build from the exact release
-commit, verify that the wheel and source archive versions match the
-intended tag, and attach or publish those same verified artifacts.
+PinBridge and PyPinBridge are released independently. Select a
+compatible firmware release and sketch contract, not an identical
+release tag. Follow the shared
+[versioning and compatibility policy](https://github.com/topquark22/PinBridge/blob/main/docs/COMPATIBILITY.md).
+Build from the exact PyPinBridge release commit, verify that the wheel
+and source archive versions match its own intended tag, and attach or
+publish those same verified artifacts. Test against the compatible
+firmware release(s) and record the actual versions and qualification
+scope in the shared validation record and release notes.
 
 Once the release is approved and a PyPI project with that name is
 available to the maintainer, upload the verified distributions:
@@ -99,8 +104,10 @@ python -m twine upload dist/*
 Use an authorized PyPI account and token through Twine's credential
 prompt or a secure credential manager. Do not put tokens in a command
 line, repository or release notes. PyPI publication is separate from
-creating GitHub tags and releases. Do not upload a version that has
-not been released with matching PinBridge firmware.
+creating GitHub tags and releases. Publish only a new, approved
+PyPinBridge version; do not republish an existing version or create
+an unnecessary companion firmware tag. Likewise, a compatible
+firmware-only release does not require a new Python package.
 
 The short [package description](PYPI.md) is used on PyPI so its links
 work outside the repository. The main README and user guides remain
