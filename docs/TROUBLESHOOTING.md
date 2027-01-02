@@ -4,19 +4,19 @@
 
 ## ModuleNotFoundError: No module named 'pypinbridge'
 
-Use the interpreter into which the library was installed. From the
-repository root, activate your environment (or invoke its Python
-directly), then:
+Use the interpreter into which the library was installed. Activate
+your virtual environment (or invoke its Python directly), then:
 
 ```sh
-python -m pip install -e .
+python -m pip install PyPinBridge
 python -c "import pypinbridge; print(pypinbridge.__version__)"
 ```
 
-An install performed using a different Python, a new shell without an
-activated virtual environment, or a checkout not installed in editable
-mode can produce this error. Use `python -m pip` instead of a potentially
-unrelated pip command.
+For development installations, run `python -m pip install -e .`
+from the source checkout instead. An install performed using a different
+Python, a new shell without an activated virtual environment, or an
+uninstalled checkout can produce this error. Use `python -m pip` instead
+of a potentially unrelated pip command.
 
 ## Raspberry Pi: externally managed environment
 

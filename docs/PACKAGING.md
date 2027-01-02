@@ -7,9 +7,19 @@ PyPinBridge is a pure-Python library packaged using setuptools and
 `pypinbridge`. The package requires Python 3.11 or later. Its pinned
 runtime dependencies are installed automatically by pip.
 
-## Install from source or a distribution
+## Install from PyPI or source
 
-From a repository checkout, in a virtual environment:
+For normal use, install the published release into a virtual environment:
+
+```sh
+python -m pip install PyPinBridge
+```
+
+No repository checkout is needed. See [Getting started](GETTING_STARTED.md)
+for platform-specific virtual environment setup.
+
+For source installation from a repository checkout or an extracted
+source archive, in a virtual environment:
 
 ```sh
 python -m pip install .
@@ -27,12 +37,6 @@ actual path:
 
 ```sh
 python -m pip install /path/to/distribution.whl
-```
-
-After publication on PyPI, install with:
-
-```sh
-python -m pip install PyPinBridge
 ```
 
 No firmware source checkout, C++ toolchain or TinyCBOR installation is

@@ -20,7 +20,10 @@ import pypinbridge.GPIO as GPIO
 
 Provide a configuration file identifying the serial port, the expected
 Arduino sketch and the mapping from Pi channels to registered PinBridge
-resource names. The regular GPIO calls remain the same.
+resource names. The regular GPIO calls remain the same. For the example
+files below, download and extract the source archive of the
+[PyPinBridge release](https://github.com/topquark22/PyPinBridge/releases)
+matching your installed Python package, or use a development checkout.
 
 The following complete example uses PinBridge's
 [Minimal sketch](../examples/pi_gpio/pi_gpio.ino)
@@ -68,7 +71,7 @@ Or in Windows PowerShell:
 
 ```powershell
 $env:PYPINBRIDGE_CONFIG = "$PWD\examples\pi_gpio\minimal.toml"
-py my_application.py
+python my_application.py
 ```
 
 Edit the configuration file to contain the actual serial port
@@ -158,13 +161,15 @@ it does not replay mutations or automatically restore old channel state.
 
 ## Run the examples and hardware tests
 
-Install the package in your chosen Python environment:
+Install the package from PyPI in your chosen virtual environment:
 
 ```sh
-python -m pip install -e .
+python -m pip install PyPinBridge
 ```
 
-With the Minimal sketch uploaded, edit the example TOML's port and run:
+See [Getting started](GETTING_STARTED.md) for source installation.
+With the Minimal sketch uploaded, edit the example TOML's port and run
+from the root of the extracted source archive or repository checkout:
 
 ```sh
 python examples/pi_gpio/pi_gpio.py examples/pi_gpio/minimal.toml

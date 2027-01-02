@@ -37,7 +37,8 @@ python -m pip install PyPinBridge
 To install a specific release, append its version to the package name
 (e.g. `python -m pip install PyPinBridge==1.1.0`).
 
-Alternatively, install from a repository checkout:
+For a source installation instead, download the source archive or
+clone the repository and run from its root:
 
 ```sh
 python -m pip install .
@@ -47,10 +48,14 @@ For development, use `python -m pip install -e .` instead. You can also
 install a built wheel directly with pip, without cloning the repository.
 The distribution is named PyPinBridge; Python imports use `pypinbridge`.
 
-The [packaging guide](docs/PACKAGING.md) describes building distributions
-and publishing to PyPI. Use the documentation and Arduino examples from
-the [GitHub release](https://github.com/topquark22/PyPinBridge/releases)
-matching your installed version.
+See [Getting started](docs/GETTING_STARTED.md) for virtual environment
+setup, Arduino installation and your first connection. The
+[packaging guide](docs/PACKAGING.md) describes building distributions
+and publishing to PyPI. No repository checkout is required to use
+the installed Python API. For the examples and test scripts, download
+and extract the source archive of the
+[GitHub release](https://github.com/topquark22/PyPinBridge/releases)
+matching your installed Python package, or use a development checkout.
 
 On Windows, use native Windows Python, not Cygwin Python. The initial
 qualified dependency versions are smpclient 7.5.0, smp 4.3.0, cbor2 6.3.0,
@@ -220,6 +225,9 @@ setup again before issuing new facade operations.
 
 ### Hardware blink test
 
+Run the following scripts from the root of the extracted source archive
+or a repository checkout, using the interpreter with PyPinBridge installed.
+
 Upload PinBridge's `examples/minimal` or `examples/basic_gpio` sketch, and
 close the Arduino Serial Monitor. With PyPinBridge installed, run:
 
@@ -268,6 +276,8 @@ deliberately left off on normal completion; local-only cleanup by
 itself does not change hardware.
 
 ### Automated tests
+
+From a development checkout, with a virtual environment active:
 
 ```sh
 python -m pip install -e ".[test]"

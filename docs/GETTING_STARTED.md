@@ -7,10 +7,14 @@ PinBridge-enabled sketch. Connect the Arduino to the host by USB serial.
 
 ## Prepare the Arduino
 
-1. Install the [PinBridge library](https://github.com/topquark22/PinBridge)
-   and its firmware dependencies as described in that repository.
-2. Upload the [Minimal sketch](../examples/pi_gpio/pi_gpio.ino)
-   using the correct Arduino board, processor/bootloader and serial port.
+1. Install PinBridge through Arduino Library Manager and accept the
+   TinyCBOR-Embedded dependency. See the
+   [Arduino installation guide](https://github.com/topquark22/PinBridge/blob/main/docs/GETTING_STARTED.md)
+   for Arduino CLI and manual installation alternatives.
+2. Upload **File > Examples > PinBridge > minimal** using the correct
+   Arduino board, processor/bootloader and serial port. Alternatively,
+   use the [Minimal sketch](../examples/pi_gpio/pi_gpio.ino) in the
+   PyPinBridge source archive.
 3. Close Arduino Serial Monitor (and any other program using that port).
 
 Minimal registers `led` (the built-in LED on classic Nano D13) and
@@ -20,16 +24,17 @@ For the blink test, no additional wiring is needed.
 
 ## Install PyPinBridge
 
-Use Python 3.11 or later. Install the package and its dependencies
-into a virtual environment. The commands below install from a checkout
-in editable mode for development. Use `python -m pip install .` instead
-for an ordinary installation from the source tree, or install a built
-wheel using `python -m pip install /path/to/wheel.whl`.
+Use Python 3.11 or later. Install the released package and its
+dependencies from [PyPI](https://pypi.org/project/PyPinBridge/) into a
+virtual environment. No source checkout is required for ordinary use.
 
-After a release is published to PyPI, `python -m pip install PyPinBridge`
-installs the package without a checkout. Download the matching GitHub
-release for sketches, example programs and documentation. See
-[Packaging and releases](PACKAGING.md) for details.
+The commands below install the latest PyPI release; to select a
+particular release, use `python -m pip install PyPinBridge==1.1.0`,
+for example. For sketches, example programs and test scripts, download
+and extract the source archive of the
+[PyPinBridge GitHub release](https://github.com/topquark22/PyPinBridge/releases)
+matching your installed Python package. Source installation is described
+below.
 
 ### Raspberry Pi and Linux
 
@@ -39,12 +44,12 @@ On Raspberry Pi OS or Debian, install venv support if necessary:
 sudo apt install python3-venv
 ```
 
-Then, as your normal user, from the repository root:
+Then, as your normal user, in a directory of your choice:
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e .
+python -m pip install PyPinBridge
 ```
 
 If your system reports an externally managed environment (PEP 668),
@@ -60,7 +65,7 @@ PowerShell with Python 3.12 installed:
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m pip install PyPinBridge
 ```
 
 Either invoke that interpreter directly for each command or activate the
@@ -68,6 +73,33 @@ environment with its PowerShell activation script if permitted by your
 execution policy. The remaining examples use `python` to mean the interpreter
 in which PyPinBridge was installed. The name of the virtual environment
 is your choice; it is not distributed with the repository.
+
+### Source installation and development
+
+For an unreleased version or development, clone the repository:
+
+```sh
+git clone https://github.com/topquark22/PyPinBridge.git
+cd PyPinBridge
+```
+
+Alternatively, extract a source archive and enter its root directory.
+Using the virtual environment created above, install from source:
+
+```sh
+python -m pip install .
+```
+
+For development, install in editable mode instead:
+
+```sh
+python -m pip install -e ".[test]"
+```
+
+A locally built wheel can also be installed with
+`python -m pip install /path/to/wheel.whl`. On Windows, use the
+virtual environment's Python interpreter for these commands.
+See [Packaging and releases](PACKAGING.md) and [Testing](TESTING.md).
 
 ### Dependencies
 
@@ -119,18 +151,10 @@ No root access is needed for ordinary GPIO calls.
 
 ## First blink
 
-From the repository root, with the Minimal sketch running:
-
-```sh
-python tests/blink.py --port /dev/ttyUSB0
-```
-
-Substitute your actual port, e.g. COM3 on Windows. The script blinks
-the built-in LED five times with a half-second interval and leaves it
-off on normal completion. Observe the LED marked L, not the power or
-serial activity LEDs. This is an intentional hardware write.
-
-The equivalent basic application using the public Arduino-style API is:
+With the Minimal sketch running, save the following program as a
+Python file and run it with the interpreter in which PyPinBridge is
+installed. It uses the public Arduino-style API and does not require
+a repository checkout. Substitute your actual port, e.g. COM3 on Windows.
 
 ```python
 from time import sleep
@@ -145,6 +169,16 @@ with PinBridge(port="/dev/ttyUSB0",
         sleep(0.5)
         bridge.arduino.digitalWrite("led", bridge.arduino.LOW)
         sleep(0.5)
+```
+
+The program blinks the built-in LED five times with a half-second
+interval and leaves it off on normal completion. Observe the LED
+marked L, not the power or serial activity LEDs. This is an intentional
+hardware write. Alternatively, run the equivalent hardware test from
+the root of the extracted PyPinBridge source archive or a checkout:
+
+```sh
+python tests/blink.py --port /dev/ttyUSB0
 ```
 
 The sketch configured the fixed LED resource, so there is no pinMode
